@@ -1,0 +1,44 @@
+# The journey through Brightwater, the plains village on seed 7777 (Paper 26.3).
+#
+# Heights are where a player's feet are on the untouched terrain: the builds go up on the first
+# start of a world, and from then on the ground under them is a roof, so nothing here is
+# measured from the world as it is now. Without a "y" a spot stands on the ground.
+web:
+  # Overridden by PUBLIC_WEB_URL, WEB_INTERNAL_URL and BRIDGE_SECRET.
+  public: http://localhost:8080
+  internal: ws://localhost:8080/game
+  secret: ''
+
+route:
+  world: world
+  spawn: {x: -524.5, y: 94, z: 136.5, yaw: 0}
+
+  stations:
+    guide: {name: Gate, x: -522.5, y: 94, z: 142.5, radius: 4}
+    board: {name: Notice board, x: -545.5, y: 93, z: 192.5, radius: 5}
+    market: {name: Market, x: -554.5, y: 88, z: 196.5, radius: 4}
+    workshop: {name: Forge, x: -512.5, y: 94, z: 210.5, radius: 4}
+    observatory: {name: Observatory, x: -408.5, y: 139, z: 182.5, radius: 5}
+    cliff: {name: Cliff, x: -419.5, y: 133, z: 198.5, radius: 3}
+    finale: {name: Square, x: -545.5, y: 93, z: 190.5, radius: 6}
+
+  npcs:
+    guide: {name: Marlow, profession: cartographer, x: -522.5, y: 94, z: 142.5, yaw: 145, page: guide.html}
+    market: {name: Tilda, profession: farmer, x: -558.5, y: 88, z: 196.5, yaw: -90, page: market.html}
+    workshop: {name: Brann, profession: weaponsmith, x: -513.5, y: 94, z: 214.5, yaw: 180, page: smith.html}
+
+  builds:
+    gate: {type: gate, x: -524.5, y: 94, z: 140.5, front: north}
+    board: {type: board, x: -545.5, y: 93, z: 188.5, front: south}
+    stall: {type: stall, x: -558.5, y: 88, z: 196.5, front: east}
+    forge: {type: forge, x: -512.5, y: 94, z: 214.5, front: north}
+    observatory: {type: observatory, x: -408.5, y: 139, z: 182.5}
+
+  screens:
+    # Over the road into the village, with no background: the words hang under the arch.
+    welcome: {x: -524.5, y: 96.6, z: 140.5, facing: north, width: 4.6, height: 1.6, page: gate.html, resolution: 200, transparent: true}
+    # The notice board faces the square; its back, the hall of fame, faces the road from the gate.
+    board: {x: -545.5, y: 95.5, z: 189.03, facing: south, width: 5, height: 2.8, page: board.html, resolution: 200}
+    fame: {x: -545.5, y: 95.5, z: 187.97, facing: north, width: 5, height: 2.8, page: fame.html, resolution: 200}
+    map: {x: -404.6, y: 141.3, z: 182.5, facing: west, width: 4, height: 2.25, page: map.html, resolution: 200}
+    leap: {x: -419.5, y: 134.6, z: 200.5, facing: north, width: 2.4, height: 1.35, page: leap.html, resolution: 200, transparent: true}

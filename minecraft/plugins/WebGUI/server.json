@@ -1,0 +1,13 @@
+{
+  "tokenTtlSeconds": 21600,
+  "queryParamName": "webgui_token",
+  "tokenSecretBase64": "${CFG_TOKEN_SECRET}",
+  "autoHudUrl": "${CFG_PUBLIC_WEB_URL}/hud.html",
+  "mainMenuUrl": "${CFG_PUBLIC_WEB_URL}/menu.html",
+  "deathScreenUrl": "${CFG_PUBLIC_WEB_URL}/death.html",
+  "pageEventsPerSecond": 20,
+  "trustedCommandOrigins": [],
+  "bundledPagesDir": "web",
+  "assetBytesPerSecond": 4194304,
+  "pagePlaceholders": []
+}

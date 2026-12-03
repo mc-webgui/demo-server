@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Notice board</title>
+  <link rel="stylesheet" href="./src/board.css">
+</head>
+<body>
+  <main class="board">
+    <header>
+      <div>
+        <div class="title" id="title"></div>
+        <div class="sub" id="sub"></div>
+      </div>
+      <button class="sign" id="sign"></button>
+    </header>
+    <section class="notes" id="notes"></section>
+    <aside>
+      <h2><span id="road"></span> <span id="count"></span></h2>
+      <ul class="online" id="online"></ul>
+      <h2 id="latest"></h2>
+      <ul class="feed" id="feed"></ul>
+    </aside>
+  </main>
+  <script type="module" src="./src/board.ts"></script>
+</body>
+</html>

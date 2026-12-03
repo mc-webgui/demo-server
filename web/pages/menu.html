@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Journal</title>
+  <style>
+    body { display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .5); }
+    .journal { width: 560px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; animation: pop .35s cubic-bezier(.2, .8, .2, 1.2) both; }
+    .card { padding: 6px; }
+    .card + .card { animation: rise .4s .08s both; }
+    .head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 8px; }
+    .stats div { background: rgba(255, 255, 255, .06); padding: 4px; text-align: center; }
+    ol { list-style: none; margin: 0; padding: 0; }
+    li { display: flex; align-items: center; gap: 6px; height: 14px; }
+    li .box { width: 7px; height: 7px; box-shadow: inset 0 0 0 1px #aaa; flex: none; }
+    li.done .box { background: #55ff55; box-shadow: none; }
+    li.now .box { background: #ffaa00; box-shadow: none; animation: pulse 1.4s infinite; }
+    li.done .g { color: #aaaaaa; }
+    .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+    .about { line-height: 11px; }
+  </style>
+</head>
+<body>
+  <div class="journal">
+    <div class="mc-tooltip card">
+      <div class="head"><span id="face"></span><div><div class="mc x2 c-gold" id="title"></div><div class="mc c-gray" id="name"></div></div></div>
+      <div class="stats">
+        <div><div class="mc c-yellow" id="coins"></div><div class="mc c-gray" id="l-coins"></div></div>
+        <div><div class="mc c-yellow" id="time"></div><div class="mc c-gray" id="l-time"></div></div>
+        <div><div class="mc c-yellow" id="deaths"></div><div class="mc c-gray" id="l-deaths"></div></div>
+      </div>
+      <ol id="steps"></ol>
+    </div>
+    <div class="mc-tooltip card">
+      <div class="mc c-yellow" id="about-title"></div>
+      <div class="mc c-gray about" id="about"></div>
+      <div class="mc c-yellow" style="margin-top: 8px" id="fame-title"></div>
+      <ol id="fame"></ol>
+      <div class="foot"><span class="mc c-dgray" id="links"></span><button class="mc-button mc" id="close"></button></div>
+    </div>
+  </div>
+  <script type="module" src="./src/menu.ts"></script>
+</body>
+</html>

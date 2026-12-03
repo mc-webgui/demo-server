@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Death</title>
+  <style>
+    body { display: flex; align-items: center; justify-content: center; text-align: center;
+      background: radial-gradient(ellipse at 50% 45%, rgba(120, 0, 0, .35), rgba(40, 0, 0, .75)); animation: fade .6s both; }
+    body.leap { background: radial-gradient(ellipse at 50% 45%, rgba(255, 190, 90, .25), rgba(20, 10, 0, .7)); }
+    .box { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .title { animation: pop .5s cubic-bezier(.2, .8, .2, 1.2) both; }
+    .cause { animation: rise .5s .15s both; }
+    .score { margin-top: 6px; animation: rise .5s .25s both; }
+    .steps { display: flex; gap: 3px; margin-top: 2px; animation: rise .5s .3s both; }
+    .steps i { width: 18px; height: 4px; background: rgba(255, 255, 255, .2); }
+    .steps i.done { background: #55ff55; }
+    .respawn { margin-top: 14px; width: 200px; animation: rise .5s .4s both; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="mc x4 title" id="title"></div>
+    <div class="mc cause" id="cause"></div>
+    <div class="mc c-yellow score" id="score"></div>
+    <div class="steps" id="steps"></div>
+    <div class="mc c-gray" id="deaths"></div>
+    <button class="mc-button mc respawn" id="respawn"></button>
+  </div>
+  <script type="module" src="./src/death.ts"></script>
+</body>
+</html>

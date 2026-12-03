@@ -1,0 +1,52 @@
+# The WebGUI demo server: `docker compose up -d`, then join localhost with the WebGUI mod.
+# Secrets and addresses come from .env; see .env.example.
+
+services:
+  web:
+    build: ./web
+    restart: unless-stopped
+    environment:
+      TOKEN_SECRET: ${TOKEN_SECRET:?set TOKEN_SECRET in .env}
+      BRIDGE_SECRET: ${BRIDGE_SECRET:?set BRIDGE_SECRET in .env}
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    volumes:
+      - web-data:/app/data
+
+  minecraft:
+    build:
+      context: .
+      dockerfile: minecraft/Dockerfile
+    restart: unless-stopped
+    depends_on: [web]
+    environment:
+      EULA: "TRUE"
+      TYPE: PAPER
+      VERSION: "26.3"
+      # Clients from 1.20.1 on join through ViaVersion and ViaBackwards.
+      MODRINTH_PROJECTS: "viaversion,viabackwards,placeholderapi,webgui"
+      SEED: "7777"
+      ONLINE_MODE: ${ONLINE_MODE:-TRUE}
+      MOTD: "WebGUI demo: a walk through a village made of web pages"
+      MAX_PLAYERS: ${MAX_PLAYERS:-50}
+      MEMORY: ${MEMORY:-3G}
+      DIFFICULTY: peaceful
+      MODE: adventure
+      SPAWN_PROTECTION: "0"
+      VIEW_DISTANCE: "10"
+      # WebGUI's server.json and the demo's config take these from the environment.
+      REPLACE_ENV_VARIABLES: "TRUE"
+      SYNC_SKIP_NEWER_IN_DESTINATION: "false"
+      CFG_TOKEN_SECRET: ${TOKEN_SECRET}
+      CFG_PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:-http://localhost:8080}
+      PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:-http://localhost:8080}
+      WEB_INTERNAL_URL: ws://web:8080/game
+      BRIDGE_SECRET: ${BRIDGE_SECRET}
+    ports:
+      - "${MC_PORT:-25565}:25565"
+    volumes:
+      - minecraft-data:/data
+
+volumes:
+  web-data:
+  minecraft-data:

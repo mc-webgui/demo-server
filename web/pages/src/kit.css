@@ -1,0 +1,141 @@
+/* Shared look for the demo pages.
+ *
+ * Sizes are in GUI pixels: the kit zooms a GUI or HUD page by a whole number so one CSS pixel is
+ * a whole number of screen pixels, and the 8px game font and 16px item icons stay crisp. The
+ * .mc-* pieces are drawn with the game's own sprites, nine-sliced exactly as the game does. */
+
+*, *::before, *::after { box-sizing: border-box; }
+/* The hidden attribute wins over any display a component sets for itself. */
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+html { overflow: hidden; }
+body { background: transparent; color: #fff; overflow: hidden; -webkit-font-smoothing: none; }
+img, .px { image-rendering: pixelated; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+/* --- The game's text -------------------------------------------------------------------------- */
+.mc {
+  font-family: Minecraft, monospace;
+  font-size: 8px;
+  line-height: 10px;
+  letter-spacing: 0;
+  color: #fff;
+  text-shadow: 1px 1px 0 #3f3f3f;
+}
+.mc.x2 { font-size: 16px; line-height: 20px; text-shadow: 2px 2px 0 #3f3f3f; }
+.mc.x3 { font-size: 24px; line-height: 30px; text-shadow: 3px 3px 0 #3f3f3f; }
+.mc.x4 { font-size: 32px; line-height: 40px; text-shadow: 4px 4px 0 #3f3f3f; }
+.mc.flat { text-shadow: none; }
+.c-yellow { color: #ffff55; }
+.c-gold { color: #ffaa00; }
+.c-gray { color: #aaaaaa; }
+.c-dgray { color: #555555; }
+.c-green { color: #55ff55; }
+.c-aqua { color: #55ffff; }
+.c-red { color: #ff5555; }
+.c-purple { color: #ff55ff; }
+.c-blue { color: #5555ff; }
+
+/* --- Sprites, nine-sliced like the game ------------------------------------------------------- */
+.mc-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 20px; padding: 0 8px;
+  border: 3px solid transparent;
+  border-image: var(--s-button) 3 fill / 3px;
+  image-rendering: pixelated;
+  color: #fff;
+}
+.mc-button:hover, .mc-button.hl { border-image-source: var(--s-button-hover); }
+.mc-button:disabled { border-image-source: var(--s-button-off); color: #a0a0a0; cursor: default; }
+
+.mc-tooltip {
+  position: relative;
+  padding: 4px;
+  border: 9px solid transparent;
+  border-image: var(--s-tip-bg) 9 fill / 9px;
+  image-rendering: pixelated;
+}
+.mc-tooltip::before {
+  content: ''; position: absolute; inset: -9px; pointer-events: none;
+  border: 10px solid transparent;
+  border-image: var(--s-tip-frame) 10 / 10px;
+  image-rendering: pixelated;
+}
+.mc-tooltip > * { position: relative; }
+
+.mc-popup {
+  border: 6px solid transparent;
+  border-image: var(--s-popup) 6 fill / 6px;
+  image-rendering: pixelated;
+}
+
+.mc-field {
+  height: 20px; padding: 0 4px;
+  border: 1px solid transparent;
+  border-image: var(--s-field) 1 fill / 1px;
+  image-rendering: pixelated;
+  color: #e0e0e0; caret-color: #d0d0d0; outline: none;
+}
+.mc-field:focus { border-image-source: var(--s-field-hl); }
+
+.mc-slot {
+  position: relative; display: inline-block; width: 18px; height: 18px;
+  background: var(--s-slot); image-rendering: pixelated;
+}
+.mc-slot img { position: absolute; left: 1px; top: 1px; width: 16px; height: 16px; }
+.mc-slot .count {
+  position: absolute; right: 0; bottom: -1px;
+  font-family: Minecraft, monospace; font-size: 8px; line-height: 8px; color: #fff; text-shadow: 1px 1px 0 #3f3f3f;
+}
+
+/* Games before 1.20.2 keep these sprites in one sheet, not in files of their own: there the kit
+ * finds none and marks the page, and the pieces are drawn flat in the game's colours. */
+.no-sprites .mc-button { border: 1px solid #000; background: #6f6f6f; box-shadow: inset 1px 1px 0 #aaa, inset -1px -2px 0 #555; }
+.no-sprites .mc-button:hover, .no-sprites .mc-button.hl { border-color: #fff; }
+.no-sprites .mc-button:disabled { background: #2c2c2c; box-shadow: none; }
+.no-sprites .mc-tooltip { border: 2px solid rgba(16, 0, 16, .94); background: rgba(16, 0, 16, .94); box-shadow: inset 0 0 0 1px #3f1f7f; padding: 9px; }
+.no-sprites .mc-tooltip::before { display: none; }
+.no-sprites .mc-popup { border: 1px solid #555; background: rgba(0, 0, 0, .85); padding: 5px; }
+.no-sprites .mc-field { border: 1px solid #a0a0a0; background: #000; }
+.no-sprites .mc-field:focus { border-color: #fff; }
+.no-sprites .mc-slot { background: #8b8b8b; box-shadow: inset 1px 1px 0 #373737, inset -1px -1px 0 #fff; }
+
+/* The classic grey container panel. The game has no nine-slice sprite for it, so it is drawn
+ * from the same colours: a black outline, a white highlight and a dark grey shade. */
+.mc-panel {
+  background: #c6c6c6;
+  border-radius: 2px;
+  box-shadow:
+    inset 2px 2px 0 #fff, inset -2px -2px 0 #555,
+    0 0 0 1px #000;
+  color: #404040;
+}
+.mc-panel .mc { color: #404040; text-shadow: none; }
+
+/* A dark glass panel for overlays drawn over the world. */
+.glass {
+  background: linear-gradient(180deg, rgba(20, 22, 30, .78), rgba(12, 13, 18, .72));
+  border: 1px solid rgba(255, 255, 255, .10);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .55), 0 8px 24px rgba(0, 0, 0, .35);
+  backdrop-filter: blur(6px);
+}
+
+.icon16 { width: 16px; height: 16px; image-rendering: pixelated; flex: none; }
+.icon32 { width: 32px; height: 32px; image-rendering: pixelated; flex: none; }
+
+/* --- Motion ----------------------------------------------------------------------------------- */
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop { 0% { transform: scale(.85); opacity: 0; } 70% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+.rise { animation: rise .45s cubic-bezier(.2, .8, .2, 1) both; }
+.pop { animation: pop .35s cubic-bezier(.2, .8, .2, 1.2) both; }
+
+/* Browser preview only: a sky and a field where the world would be. */
+html.dev { background:
+  linear-gradient(180deg, #78a7ff 0%, #a9c9ff 52%, #c9dcff 58%, transparent 58%),
+  linear-gradient(0deg, rgba(40, 90, 20, .55), rgba(40, 90, 20, .55)),
+  var(--dev-grass) 0 0 / 64px 64px; image-rendering: pixelated; }
+
+html.still *, html.still *::before, html.still *::after { animation-duration: 0s !important; animation-delay: 0s !important; transition-duration: 0s !important; transition-delay: 0s !important; }

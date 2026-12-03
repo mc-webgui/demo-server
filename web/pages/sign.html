@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sign the board</title>
+  <style>
+    body { display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .45); }
+    .card { width: 300px; padding: 10px 10px 8px; animation: pop .35s cubic-bezier(.2, .8, .2, 1.2) both; }
+    .card .mc-field { width: 100%; margin-top: 8px; font-family: Minecraft, monospace; font-size: 8px; }
+    .row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+    .row .buttons { display: flex; gap: 4px; }
+    .hint { margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="mc-tooltip card">
+    <div class="mc x2 c-gold" data-t="sign.title"></div>
+    <div class="mc c-gray hint" data-t="sign.hint"></div>
+    <input class="mc-field" id="text" maxlength="80" autofocus>
+    <div class="row">
+      <span class="mc c-dgray" id="left">80</span>
+      <span class="buttons">
+        <button class="mc-button mc" id="cancel" data-t="sign.cancel"></button>
+        <button class="mc-button mc" id="post" disabled data-t="sign.post"></button>
+      </span>
+    </div>
+    <div class="mc c-red hint" id="error"></div>
+  </div>
+  <script type="module" src="./src/sign.ts"></script>
+</body>
+</html>

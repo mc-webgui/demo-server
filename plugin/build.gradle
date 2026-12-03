@@ -1,0 +1,37 @@
+plugins {
+    id 'java'
+}
+
+group = 'space.webgui'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+    // WebGUI for Paper, as published on Modrinth.
+    maven { url = 'https://api.modrinth.com/maven' }
+}
+
+dependencies {
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable'
+    compileOnly 'maven.modrinth:webgui:2.7.0+paper'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:deprecation']
+}
+
+processResources {
+    inputs.property 'version', version
+    filesMatching('plugin.yml') {
+        expand version: version
+    }
+}

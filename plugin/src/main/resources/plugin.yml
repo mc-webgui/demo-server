@@ -1,0 +1,6 @@
+name: WebGUIDemo
+version: '${version}'
+main: space.webgui.demo.DemoPlugin
+api-version: '26.3'
+depend: [WebGUI]
+description: The WebGUI demo server's journey.

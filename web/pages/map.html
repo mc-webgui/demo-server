@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Valley map</title>
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+    body { background: #10202a; font-family: Minecraft, 'Segoe UI', sans-serif; color: #e8f4ff; }
+    .map {
+      position: relative; width: 800px; height: 450px; transform-origin: 0 0; overflow: hidden;
+      background:
+        linear-gradient(rgba(255, 255, 255, .04) 1px, transparent 1px) 0 0 / 40px 40px,
+        linear-gradient(90deg, rgba(255, 255, 255, .04) 1px, transparent 1px) 0 0 / 40px 40px,
+        radial-gradient(ellipse at 30% 60%, #2f5a3a, #1a3326 55%, #10202a);
+      box-shadow: inset 0 0 0 6px #0b151c, inset 0 0 0 8px #5aa0c9;
+    }
+    header { position: absolute; left: 22px; top: 16px; }
+    .title { font-size: 26px; text-shadow: 2px 2px 0 #000; }
+    .sub { font-size: 14px; color: #9cc3dc; margin-top: 2px; }
+    .sub i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #5f5; box-shadow: 0 0 8px #5f5; margin-right: 6px; animation: pulse 1.6s infinite; }
+    svg { position: absolute; inset: 0; }
+    .station { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #ffd27a; box-shadow: 0 0 0 3px rgba(0, 0, 0, .5), 0 0 12px rgba(255, 210, 122, .7); }
+    .label { position: absolute; font-size: 13px; line-height: 15px; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
+    .player { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; transition: left 1s linear, top 1s linear; }
+    .player .tag { font-size: 12px; padding: 1px 4px; background: rgba(0, 0, 0, .6); margin-bottom: 2px; white-space: nowrap; }
+    .player .face { box-shadow: 0 0 0 2px #fff, 0 4px 8px rgba(0, 0, 0, .5); }
+    .player.me .face { box-shadow: 0 0 0 2px #ffd27a, 0 0 14px #ffd27a; }
+    .player.me .tag { color: #ffd27a; }
+    @keyframes pulse { 50% { opacity: .4; } }
+  </style>
+</head>
+<body>
+  <main class="map" id="map">
+    <svg id="route" width="800" height="450"></svg>
+    <header><div class="title" id="title"></div><div class="sub"><i></i><span id="sub"></span></div></header>
+  </main>
+  <script type="module" src="./src/map.ts"></script>
+</body>
+</html>

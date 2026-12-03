@@ -1,0 +1,51 @@
+/* A page for a screen in the world, laid out at 1000x560 and scaled to whatever the screen is. */
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+body { background: #2b1d12; font-family: Minecraft, 'Segoe UI', sans-serif; color: #2a1d10; }
+.board {
+  width: 1000px; height: 560px; transform-origin: 0 0;
+  display: grid; grid-template-columns: 1fr 300px; grid-template-rows: auto 1fr; gap: 14px 18px; padding: 20px 24px;
+  box-sizing: border-box;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 2px, transparent 2px 120px),
+    radial-gradient(circle at 30% 20%, #b98a55, #8a5e33 70%);
+  box-shadow: inset 0 0 0 10px #5a3a1e, inset 0 0 0 14px #3b2512;
+}
+header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+.title { font-size: 32px; color: #fff3d6; text-shadow: 3px 3px 0 #3b2512; }
+.sub { font-size: 16px; color: #f3dcb0; margin-top: 4px; }
+.sub .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #5f5; margin-right: 6px; box-shadow: 0 0 8px #5f5; animation: pulse 1.6s infinite; }
+.sign {
+  font: inherit; font-size: 20px; color: #fff; padding: 12px 20px; cursor: pointer;
+  background: #3f7d2a; border: 0; box-shadow: inset 0 -5px 0 #2a5a1b, inset 0 0 0 3px #1d3f12, 0 4px 0 #1d3f12;
+}
+.sign:hover { background: #4f9a36; }
+
+.notes { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 118px; gap: 14px; overflow: hidden; align-content: start; }
+.note {
+  position: relative; padding: 14px 14px 10px; background: #f4ecd6; box-shadow: 0 6px 0 rgba(0,0,0,.25);
+  font-size: 16px; line-height: 20px; overflow: hidden; display: flex; flex-direction: column;
+  animation: pin .5s cubic-bezier(.2,.8,.2,1.2) both;
+}
+.note:nth-child(3n+1) { transform: rotate(-1.5deg); }
+.note:nth-child(3n+2) { transform: rotate(1deg); background: #fff7c2; }
+.note:nth-child(3n) { transform: rotate(-.5deg); background: #e9f3ff; }
+.note::before { content: ''; position: absolute; top: 4px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #c0392b; box-shadow: 0 2px 0 #7b241c; }
+.note .text { flex: 1; margin-top: 4px; word-break: break-word; }
+.note .by { font-size: 12px; color: #7a5a35; margin-top: 6px; }
+.empty { grid-column: 1 / -1; color: #f3dcb0; font-size: 18px; padding-top: 40px; text-align: center; }
+
+aside { background: rgba(30, 18, 8, .55); padding: 14px 16px; color: #f6e7c8; overflow: hidden; box-shadow: inset 0 0 0 2px rgba(0,0,0,.35); }
+h2 { font-size: 18px; margin: 0 0 8px; color: #ffd27a; font-weight: normal; }
+h2:not(:first-child) { margin-top: 16px; }
+ul { list-style: none; margin: 0; padding: 0; }
+.online li { display: flex; align-items: center; gap: 8px; font-size: 16px; height: 26px; }
+.online .face { flex: none; box-shadow: 0 0 0 2px rgba(0,0,0,.4); }
+.online .bar { flex: 1; height: 6px; background: rgba(255,255,255,.15); position: relative; }
+.online .bar i { position: absolute; inset: 0 auto 0 0; background: #8fe36b; }
+.online .me { color: #ffef8a; }
+.feed li { font-size: 14px; line-height: 18px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.08); animation: rise .4s both; }
+.feed .when { color: #b89a6e; font-size: 12px; }
+
+@keyframes pin { from { opacity: 0; transform: translateY(-14px) rotate(-6deg); } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes pulse { 50% { opacity: .4; } }

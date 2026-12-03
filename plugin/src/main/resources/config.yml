@@ -1,0 +1,11 @@
+web:
+  # Overridden by PUBLIC_WEB_URL, WEB_INTERNAL_URL and BRIDGE_SECRET.
+  public: http://localhost:8080
+  internal: ws://localhost:8080/game
+  secret: ''
+route:
+  world: world
+  spawn: {x: 0.5, y: 80, z: 0.5}
+  stations: {}
+  npcs: {}
+  screens: {}

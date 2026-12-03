@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Journey HUD</title>
+  <link rel="stylesheet" href="./src/hud.css">
+</head>
+<body>
+  <!-- The left column: the game puts its own toasts in the top right corner. -->
+  <div id="left">
+    <section id="quest" class="glass card" hidden>
+      <div class="row head">
+        <span class="mc c-gold" id="step"></span>
+        <span class="coins"><img class="icon16" id="coin-icon" alt=""><span class="mc" id="coins"></span></span>
+      </div>
+      <div class="mc goal" id="goal"></div>
+      <div class="dots" id="dots"></div>
+    </section>
+    <section id="feed"></section>
+  </div>
+
+  <section id="pointer" hidden>
+    <div class="arrow-box"><div class="arrow" id="arrow"></div></div>
+    <div class="mc distance" id="distance"></div>
+  </section>
+
+  <section id="banner" hidden>
+    <div class="mc x2 c-gold" id="banner-title"></div>
+    <div class="mc" id="banner-text"></div>
+  </section>
+
+  <div id="status" class="mc c-red" hidden>Reconnecting to the server…</div>
+  <script type="module" src="./src/hud.ts"></script>
+</body>
+</html>
