@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Crew manifest</title>
+  <link rel="stylesheet" href="./src/orbit.css">
+  <style>
+    body { background: #050d16; }
+    .panel {
+      width: 476px; height: 280px; padding: 16px 18px;
+      background:
+        linear-gradient(rgba(98, 230, 255, .035) 1px, transparent 1px) 0 0 / 100% 14px,
+        radial-gradient(ellipse at 20% 0%, #0d2438, #06101b 70%);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    header { display: flex; justify-content: space-between; align-items: flex-start; }
+    .clock { font-size: 26px; font-weight: 400; line-height: 1; letter-spacing: .04em; }
+    .clock small { font-size: 14px; color: var(--ice-faint); }
+    .cols { display: grid; grid-template-columns: 1fr 200px; gap: 16px; margin-top: 12px; }
+    h2 { margin: 0 0 6px; font-weight: 400; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li { display: flex; align-items: center; gap: 8px; height: 26px; border-bottom: 1px solid rgba(170, 225, 255, .1); animation: o-rise .4s both; }
+    li .who { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    li .role { font-size: 11px; color: var(--ice-faint); white-space: nowrap; }
+    .face { width: 16px; height: 16px; flex: none; border-radius: 3px; background: #123; image-rendering: pixelated; box-shadow: 0 0 0 1px var(--line); }
+    .iris { width: 16px; height: 16px; flex: none; display: grid; place-items: center; }
+    .iris::before { content: ''; width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid var(--cyan); box-shadow: var(--glow); }
+    .more { font-size: 12px; color: var(--ice-faint); margin-top: 6px; }
+    .stats { display: grid; grid-template-columns: auto 1fr; row-gap: 7px; column-gap: 10px; align-items: baseline; }
+    .stats dt { font-size: 10px; color: var(--ice-faint); white-space: nowrap; }
+    .stats dd { margin: 0; text-align: right; font-size: 12px; white-space: nowrap; }
+    .ok { color: #8dffb5; }
+    .ok .dot { background: #8dffb5; box-shadow: 0 0 8px #8dffb5; width: 6px; height: 6px; margin-right: 5px; vertical-align: 1px; }
+  </style>
+</head>
+<body class="orbit">
+  <main class="stage panel" id="panel">
+    <header>
+      <div>
+        <div class="label" id="title"></div>
+        <div class="mono" style="font-size: 12px; color: var(--ice-dim); margin-top: 3px" id="station"></div>
+      </div>
+      <div style="text-align: right">
+        <div class="clock mono" id="clock"></div>
+        <div class="label" style="font-size: 9px; margin-top: 3px" id="time-label"></div>
+      </div>
+    </header>
+    <div class="cols">
+      <section>
+        <h2 class="label" id="aboard"></h2>
+        <ul id="crew"></ul>
+        <div class="more" id="more"></div>
+      </section>
+      <section>
+        <h2 class="label" id="status"></h2>
+        <dl class="stats mono" id="stats"></dl>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="./src/crew.ts"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Welcome aboard</title>
+  <link rel="stylesheet" href="./src/orbit.css">
+  <style>
+    /* A transparent screen over the dock's inner door: the words hang on the wall in light. */
+    .sign { width: 720px; height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    .rule { display: flex; align-items: center; gap: 16px; width: 640px; }
+    .rule::before, .rule::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--cyan-soft), transparent); }
+    .title { font-weight: 300; font-size: 50px; line-height: 1.1; letter-spacing: .02em; margin: 8px 0 6px; white-space: nowrap; }
+    .title b { font-weight: 600; color: var(--cyan); }
+    .sub { font-size: 15px; color: var(--ice-dim); letter-spacing: .04em; }
+    .sweep { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .sweep::before {
+      content: ''; position: absolute; top: 0; bottom: 0; width: 40%;
+      background: linear-gradient(90deg, transparent, rgba(180, 240, 255, .12), transparent);
+      animation: o-sweep 6s cubic-bezier(.6, 0, .4, 1) infinite;
+    }
+  </style>
+</head>
+<body class="orbit">
+  <main class="stage sign" id="sign">
+    <div class="rule label" id="dock"></div>
+    <div class="title glow" id="title"></div>
+    <div class="sub" id="sub"></div>
+    <div class="sweep"></div>
+  </main>
+  <script type="module" src="./src/aboard.ts"></script>
+</body>
+</html>

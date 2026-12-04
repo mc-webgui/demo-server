@@ -1,0 +1,75 @@
+/* The neon district's look, shared by its windows and screens: near-black violet, magenta and
+ * cyan light, a sans for signs and a mono for machines. Both fonts carry Cyrillic. */
+@import '@fontsource/exo-2/latin-400.css';
+@import '@fontsource/exo-2/cyrillic-400.css';
+@import '@fontsource/exo-2/latin-600.css';
+@import '@fontsource/exo-2/cyrillic-600.css';
+@import '@fontsource/exo-2/latin-800.css';
+@import '@fontsource/exo-2/cyrillic-800.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/cyrillic-400.css';
+@import '@fontsource/jetbrains-mono/latin-700.css';
+@import '@fontsource/jetbrains-mono/cyrillic-700.css';
+
+:root {
+  --n-bg: #0b0613;
+  --n-bg2: #140a22;
+  --n-panel: rgba(16, 8, 28, .92);
+  --n-line: rgba(255, 64, 200, .35);
+  --n-pink: #ff3fc8;
+  --n-pink-hi: #ffb3ec;
+  --n-cyan: #2ef2ff;
+  --n-cyan-hi: #b8fbff;
+  --n-yellow: #ffe14d;
+  --n-red: #ff3366;
+  --n-green: #3dffa2;
+  --n-text: #efe6ff;
+  --n-dim: #9a86b8;
+  --n-sans: 'Exo 2', 'Segoe UI', sans-serif;
+  --n-mono: 'JetBrains Mono', Consolas, monospace;
+}
+
+/* Screens do not load the game kit's styles, so the hidden attribute needs saying here too. */
+[hidden] { display: none !important; }
+
+.n-sans { font-family: var(--n-sans); }
+.n-mono { font-family: var(--n-mono); }
+
+/* Light from a tube: a white core with the colour round it. */
+.glow-pink { color: #fff0fb; text-shadow: 0 0 2px #fff, 0 0 6px var(--n-pink), 0 0 14px var(--n-pink), 0 0 28px rgba(255, 0, 180, .8); }
+.glow-cyan { color: #effeff; text-shadow: 0 0 2px #fff, 0 0 6px var(--n-cyan), 0 0 14px var(--n-cyan), 0 0 28px rgba(0, 200, 255, .8); }
+.glow-yellow { color: #fffbe0; text-shadow: 0 0 2px #fff, 0 0 6px var(--n-yellow), 0 0 16px rgba(255, 200, 0, .8); }
+.glow-red { color: #ffe8ee; text-shadow: 0 0 2px #fff, 0 0 6px var(--n-red), 0 0 16px rgba(255, 0, 60, .85); }
+.glow-green { color: #eafff5; text-shadow: 0 0 2px #fff, 0 0 6px var(--n-green), 0 0 16px rgba(0, 255, 140, .7); }
+
+/* A screen's glass: fine lines and a slow band of light rolling down. */
+.scan { position: relative; overflow: hidden; }
+.scan::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 50;
+  background:
+    linear-gradient(180deg, transparent 0, rgba(255, 255, 255, .045) 50%, transparent 100%) 0 -30% / 100% 30% no-repeat,
+    repeating-linear-gradient(180deg, rgba(0, 0, 0, .22) 0 1px, transparent 1px 3px);
+  animation: roll 6s linear infinite;
+}
+@keyframes roll { to { background-position: 0 130%, 0 0; } }
+
+/* A tube that misbehaves now and then. */
+.flicker { animation: flicker 7s infinite; }
+.flicker.slow { animation-duration: 11s; }
+@keyframes flicker {
+  0%, 41%, 43%, 45%, 78%, 100% { opacity: 1; }
+  42%, 44% { opacity: .25; }
+  79% { opacity: .6; }
+}
+
+/* A shudder of colour, for a heading or a change of slide. */
+.glitch { animation: glitch 4.5s infinite steps(1); }
+@keyframes glitch {
+  0%, 92%, 100% { transform: none; text-shadow: inherit; clip-path: none; }
+  93% { transform: translate(-2px, 0); clip-path: inset(10% 0 55% 0); }
+  94% { transform: translate(3px, 0); clip-path: inset(60% 0 8% 0); }
+  95% { transform: translate(-1px, 0); clip-path: none; }
+}
+
+@keyframes blink { 50% { opacity: 0; } }
+.blink { animation: blink 1s steps(1) infinite; }

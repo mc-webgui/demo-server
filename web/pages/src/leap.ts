@@ -11,7 +11,7 @@ const $ = (id: string) => document.getElementById(id)!;
 
 function render(): void {
   const me = live.me as Me | null;
-  const jump = !!me && !me.finished && me.steps[me.step]?.id === 'cliff';
+  const jump = !!me && !me.finished && me.steps[me.step]?.id === 'rift';
   $('leap').classList.toggle('calm', !jump);
   $('title').textContent = jump ? t('leap.title') : t('leap.other');
   $('sub').textContent = jump ? t('leap.sub') : '';

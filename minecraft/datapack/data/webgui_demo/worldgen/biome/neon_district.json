@@ -1,0 +1,26 @@
+{
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {"spawn_costs": {}, "spawns_by_category": {}},
+      "modifier": "override"
+    },
+    "minecraft:visual/sky_color": "#b030ff",
+    "minecraft:visual/fog_color": "#d040c0",
+    "minecraft:visual/fog_start_distance": 48.0,
+    "minecraft:visual/fog_end_distance": 240.0,
+    "minecraft:visual/sky_fog_end_distance": 200.0,
+    "minecraft:visual/cloud_color": "#ff6a2a8a",
+    "minecraft:visual/block_light_tint": "#ffa0e0",
+    "minecraft:visual/ambient_light_color": "#4a2c78",
+    "minecraft:visual/sky_light_color": "#ff80ff",
+    "minecraft:audio/background_music": {
+      "default": {"sound": "minecraft:music_disc.otherside", "min_delay": 1200, "max_delay": 3600, "replace_current_music": true}
+    }
+  },
+  "carvers": [],
+  "downfall": 0.9,
+  "effects": {"water_color": "#3d1a6e"},
+  "features": [],
+  "has_precipitation": true,
+  "temperature": 0.8
+}

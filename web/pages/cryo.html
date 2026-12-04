@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Cryo bay</title>
+  <link rel="stylesheet" href="./src/orbit.css">
+  <style>
+    /* A transparent screen over the hatch into the cryo bay. */
+    .sign { width: 560px; height: 140px; display: flex; align-items: center; gap: 22px; padding: 0 24px; }
+    .flake { width: 72px; height: 72px; flex: none; filter: drop-shadow(0 0 8px rgba(98, 230, 255, .8)); animation: turn 24s linear infinite; }
+    .text { flex: 1; min-width: 0; }
+    .title { font-weight: 300; font-size: 36px; line-height: 1; letter-spacing: .18em; text-transform: uppercase; white-space: nowrap; }
+    .pods { display: flex; gap: 6px; margin: 12px 0 8px; }
+    .pods i { width: 26px; height: 8px; border-radius: 2px; border: 1px solid var(--cyan-soft); background: rgba(98, 230, 255, .28); }
+    .pods i.open { background: transparent; border-color: var(--ice); }
+    .pods i.open.mine { background: var(--cyan); box-shadow: 0 0 12px var(--cyan); animation: o-pulse 1.4s ease-in-out infinite; }
+    .status { font-size: 14px; color: var(--ice-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .status.mine { color: var(--cyan); font-weight: 600; }
+    .side { position: absolute; right: 24px; top: 26px; }
+    .row { display: flex; align-items: center; gap: 14px; margin: 12px 0 8px; }
+    .row .pods { margin: 0; }
+    .count { font-size: 10px; color: var(--ice-faint); white-space: nowrap; }
+    @keyframes turn { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="orbit">
+  <main class="stage sign" id="sign">
+    <svg class="flake" viewBox="-50 -50 100 100" fill="none" stroke="#bff4ff" stroke-width="3" stroke-linecap="round">
+      <g id="arm">
+        <path d="M0 0V-42M0 -28l-9 -9M0 -28l9 -9M0 -14l-7 -6M0 -14l7 -6"/>
+      </g>
+      <use href="#arm" transform="rotate(60)"/>
+      <use href="#arm" transform="rotate(120)"/>
+      <use href="#arm" transform="rotate(180)"/>
+      <use href="#arm" transform="rotate(240)"/>
+      <use href="#arm" transform="rotate(300)"/>
+      <circle r="5" fill="#bff4ff" stroke="none"/>
+    </svg>
+    <div class="text">
+      <div class="title glow" id="title"></div>
+      <div class="row"><div class="pods" id="pods"></div><span class="label mono count" id="count"></span></div>
+      <div class="status" id="status"></div>
+    </div>
+    <div class="label mono side" id="temp">−196 °C</div>
+  </main>
+  <script type="module" src="./src/cryo.ts"></script>
+</body>
+</html>

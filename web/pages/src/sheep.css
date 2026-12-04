@@ -1,0 +1,46 @@
+/* Sheepdog Trials' window: the meadow in a wooden frame over the dimmed game, the game's font. */
+body { background: rgba(0, 0, 0, .55); }
+.sheep-window { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.sheep-window header,
+.sheep-window footer { width: var(--stage-w); display: flex; align-items: baseline; gap: 16px; }
+.sheep-window header .esc { margin-left: auto; color: #aaaaaa; font-size: 16px; line-height: 20px; text-shadow: 2px 2px 0 #3f3f3f; }
+.sheep-window header .x1 { font-size: 16px; line-height: 20px; text-shadow: 2px 2px 0 #3f3f3f; }
+.sheep-window footer { justify-content: center; font-size: 16px; line-height: 20px; text-shadow: 2px 2px 0 #3f3f3f; color: #e0e0e0; }
+.stage {
+  --stage-w: min(94vw, calc((100vh - 110px) * 16 / 9));
+  position: relative;
+  width: var(--stage-w);
+  aspect-ratio: 16 / 9;
+  /* An oak frame: dark outer edge, lighter plank, dark inner edge. */
+  box-shadow: 0 0 0 3px #3a2810, 0 0 0 9px #8a6438, 0 0 0 12px #3a2810, 0 12px 0 12px rgba(0, 0, 0, .35);
+  cursor: none;
+}
+.sheep-window { --stage-w: min(94vw, calc((100vh - 110px) * 16 / 9)); }
+.stage canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+
+/* The player's ping, in the header just before the way out, in the game's own type. */
+.sheep-window header .arcade-net {
+  position: static;
+  margin-left: auto;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  opacity: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: Minecraft, monospace;
+  font-size: 16px;
+  line-height: 20px;
+  color: #aaaaaa;
+  text-shadow: 2px 2px 0 #3f3f3f;
+}
+.sheep-window header .arcade-net + .esc { margin-left: 0; }
+.sheep-window header .arcade-net i { width: 8px; height: 8px; background: #aaaaaa; box-shadow: 2px 2px 0 #3f3f3f; }
+.sheep-window header .arcade-net[data-level='good'] i { background: #55ff55; }
+.sheep-window header .arcade-net[data-level='fair'] i { background: #ffff55; }
+.sheep-window header .arcade-net[data-level='poor'] i,
+.sheep-window header .arcade-net[data-level='down'] i { background: #ff5555; }
+.sheep-window header .arcade-net[data-level='down'] { color: #ff5555; }
+.sheep-window header .arcade-net[data-level='down'] i { animation: sheep-blink 1s steps(2) infinite; }
+@keyframes sheep-blink { 50% { opacity: .2; } }

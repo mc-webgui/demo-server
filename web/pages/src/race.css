@@ -1,0 +1,70 @@
+/* Neon Drift: the circuit fills the page; readouts sit on top of it in the district's style.
+ * Sizes follow the page, so the window at any size and the big screen read the same. */
+
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #05030a; color: var(--n-text); font-family: var(--n-sans); }
+body.screen { cursor: pointer; }
+#game { position: absolute; inset: 0; }
+#track { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.mono { font-family: var(--n-mono); }
+
+.label { display: block; font-size: 1.9vmin; letter-spacing: .25em; text-transform: uppercase; color: var(--n-dim); }
+
+/* --- The window ------------------------------------------------------------------------------- */
+
+.hud { position: absolute; left: 2.4vmin; top: 2.4vmin; display: flex; gap: 1.4vmin; z-index: 5; }
+.stat { padding: 1vmin 1.8vmin 1.2vmin; background: rgba(10, 5, 18, .78); border: .25vmin solid var(--n-line); clip-path: polygon(0 0, 100% 0, 100% 75%, 88% 100%, 0 100%); }
+.stat .value { display: block; font-size: 6vmin; font-weight: 800; line-height: 1; margin-top: .4vmin; }
+.stat .value small { font-size: 3vmin; font-weight: 600; opacity: .7; }
+.stat .value.mono { font-size: 4.4vmin; font-weight: 700; padding-top: 1.2vmin; color: var(--n-text); }
+
+.boost { position: absolute; left: 50%; bottom: 6vmin; transform: translateX(-50%); width: 40vmin; text-align: center; z-index: 5; }
+.boost .label { color: #d9ccf0; text-shadow: 0 0 .6vmin #000, 0 0 1.2vmin #000; }
+.meter { position: relative; height: 1.8vmin; margin-top: .8vmin; background: rgba(10, 5, 18, .8); border: .25vmin solid rgba(46, 242, 255, .4); }
+.meter i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--fill, 0%); background: linear-gradient(90deg, var(--n-pink), var(--n-cyan)); transition: width .1s linear; }
+.meter.ready { box-shadow: 0 0 1.6vmin rgba(46, 242, 255, .7); border-color: var(--n-cyan); }
+body.screen .boost { display: none; }
+
+.minimap { position: absolute; right: 2.4vmin; bottom: 2.4vmin; width: 32vmin; height: 18vmin; background: rgba(10, 5, 18, .72); border: .25vmin solid var(--n-line); z-index: 5; }
+
+#banner {
+  position: absolute; left: 0; right: 0; top: 34%; z-index: 6; text-align: center; pointer-events: none;
+  font-size: 9vmin; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  animation: banner .5s ease-out;
+}
+#banner.final { color: #fffbe0; text-shadow: 0 0 .4vmin #fff, 0 0 2vmin var(--n-yellow), 0 0 5vmin rgba(255, 200, 0, .8); animation: banner .5s ease-out, blink .35s steps(1) 4; }
+#banner.done { color: #effeff; text-shadow: 0 0 .4vmin #fff, 0 0 2vmin var(--n-cyan), 0 0 5vmin rgba(0, 200, 255, .8); }
+@keyframes banner { from { transform: scale(1.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes blink { 50% { opacity: .25; } }
+
+.ends { position: absolute; left: 50%; bottom: 14vmin; transform: translateX(-50%); z-index: 6; padding: .8vmin 2vmin; font-size: 3vmin; font-weight: 700;
+  color: #fff; background: rgba(255, 51, 102, .22); border: .25vmin solid var(--n-red); text-shadow: 0 0 1vmin var(--n-red); }
+
+.foot { position: absolute; left: 2.4vmin; bottom: 2.4vmin; display: flex; gap: 2vmin; align-items: center; z-index: 5; font-family: var(--n-mono); font-size: 1.9vmin; color: var(--n-dim); letter-spacing: .08em; }
+.foot kbd { font: inherit; padding: .4vmin 1vmin; border: .2vmin solid rgba(154, 134, 184, .5); }
+
+/* --- The big screen ---------------------------------------------------------------------------- */
+
+.top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: baseline; justify-content: space-between; padding: 1.8vmin 3vmin; z-index: 4;
+  background: linear-gradient(180deg, rgba(5, 3, 10, .85), rgba(5, 3, 10, 0)); pointer-events: none; }
+.top .title { font-size: 5.4vmin; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.top .where { font-family: var(--n-mono); font-size: 2.4vmin; letter-spacing: .2em; text-transform: uppercase; color: var(--n-dim); }
+
+.board { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.lapline { position: absolute; right: 3vmin; top: 9vmin; display: flex; gap: 2vmin; align-items: baseline; padding: .8vmin 2vmin; background: rgba(10, 5, 18, .8); border: .25vmin solid var(--n-line); }
+.lapline span:first-child { font-size: 4.4vmin; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.lapline .mono { font-size: 3.6vmin; font-weight: 700; }
+
+.standings { position: absolute; left: 3vmin; right: 3vmin; bottom: 2vmin; margin: 0; padding: 0; list-style: none; display: flex; gap: 1.4vmin; justify-content: center; }
+.standings li { display: flex; align-items: center; gap: 1.2vmin; min-width: 0; padding: .6vmin 1.6vmin .6vmin 0; background: rgba(10, 5, 18, .85); border: .25vmin solid var(--c); font-size: 3.4vmin; font-weight: 700; }
+.standings li b { display: grid; place-items: center; width: 5vmin; align-self: stretch; margin: -.6vmin 0; background: var(--c); color: #0b0613; font-size: 3.8vmin; font-weight: 800; }
+.standings li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 26vmin; }
+.standings li em { font-style: normal; font-family: var(--n-mono); font-size: 2.8vmin; color: var(--n-dim); }
+.standings li.done em { color: var(--n-green); }
+body.screen .ends { bottom: 10vmin; }
+
+/* The player's ping: top right, opposite the readouts, clear of the map below. */
+body.window .arcade-overlay .arcade-net {
+  top: 2.4vmin; right: 2.4vmin; bottom: auto;
+  padding: .8vmin 1.6vmin; font-family: var(--n-mono); font-size: 2vmin; letter-spacing: .06em;
+  background: rgba(10, 5, 18, .78); border: .25vmin solid var(--n-line); border-radius: 0;
+}

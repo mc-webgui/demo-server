@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Kiosk</title>
+  <style>
+    /* The exchange's screen in the booth across from the noodle bar, 3.6 by 2.6 blocks. */
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #07030d; cursor: pointer; }
+    .kiosk { position: absolute; left: 0; top: 0; width: 576px; height: 416px; transform-origin: 0 0; box-sizing: border-box;
+      color: var(--n-text); font-family: var(--n-sans);
+      background:
+        radial-gradient(90% 70% at 100% 0%, rgba(255, 63, 200, .22), transparent 60%),
+        radial-gradient(80% 70% at 0% 100%, rgba(46, 242, 255, .16), transparent 60%),
+        linear-gradient(180deg, #13071f, #08030f);
+      border: 3px solid #2a1140; }
+    .top { display: flex; align-items: center; gap: 12px; padding: 18px 24px 0; }
+    .mark { width: 38px; height: 38px; display: grid; place-items: center; font-size: 26px; font-weight: 800; color: #12051f;
+      background: linear-gradient(135deg, var(--n-pink), var(--n-cyan)); clip-path: polygon(25% 0, 100% 0, 100% 75%, 75% 100%, 0 100%, 0 25%); }
+    .title { font-size: 34px; font-weight: 800; letter-spacing: 5px; text-transform: uppercase; flex: 1; line-height: 36px; }
+    .live { display: flex; align-items: center; gap: 7px; font-family: var(--n-mono); font-size: 15px; letter-spacing: 2px; color: var(--n-green); text-transform: uppercase; }
+    .live i { width: 10px; height: 10px; border-radius: 50%; background: var(--n-green); box-shadow: 0 0 10px var(--n-green); animation: pulse 1.2s infinite; }
+    .pair { padding: 6px 24px 0 74px; font-family: var(--n-mono); font-size: 15px; color: var(--n-dim); letter-spacing: 1px; }
+    .rate { display: flex; align-items: baseline; gap: 12px; padding: 4px 24px 0; }
+    .big { font-family: var(--n-mono); font-weight: 700; font-size: 104px; line-height: 104px; letter-spacing: -2px; }
+    .big.tick { animation: tick .6s; }
+    @keyframes tick { 0% { color: #fff; text-shadow: 0 0 20px #fff, 0 0 50px var(--n-cyan); } }
+    .unit { font-size: 30px; font-weight: 600; color: var(--n-cyan); }
+    .side { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-family: var(--n-mono); }
+    .delta { font-size: 24px; font-weight: 700; padding: 2px 10px; }
+    .delta.up { color: var(--n-green); background: rgba(61, 255, 162, .12); }
+    .delta.down { color: var(--n-red); background: rgba(255, 51, 102, .12); }
+    .hl { font-size: 13px; color: var(--n-dim); }
+    .hl b { color: var(--n-text); font-weight: 400; }
+    canvas { display: block; width: 528px; height: 104px; margin: 8px 24px 0; }
+    .cta { position: absolute; left: 0; right: 0; bottom: 0; height: 54px; display: flex; align-items: center; justify-content: center; gap: 14px;
+      font-size: 21px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: #12051f;
+      background: linear-gradient(90deg, var(--n-pink), #ff7ad9 25%, var(--n-cyan) 50%, #ff7ad9 75%, var(--n-pink)); background-size: 200% 100%;
+      animation: sweep 4s linear infinite; }
+    .cta .arrow { animation: nudge 1s ease-in-out infinite; }
+    @keyframes sweep { to { background-position: -200% 0; } }
+    @keyframes nudge { 50% { transform: translateX(6px); } }
+    @keyframes pulse { 50% { opacity: .35; } }
+  </style>
+</head>
+<body>
+  <main class="kiosk scan">
+    <div class="top">
+      <span class="mark">¤</span>
+      <span class="title glow-pink" id="title"></span>
+      <span class="live"><i></i><span id="live"></span></span>
+    </div>
+    <div class="pair" id="pair"></div>
+    <div class="rate">
+      <span class="big glow-cyan" id="rate">—</span>
+      <span class="unit" id="unit"></span>
+      <span class="side">
+        <span class="delta" id="delta"></span>
+        <span class="hl" id="hl"></span>
+      </span>
+    </div>
+    <canvas id="chart"></canvas>
+    <div class="cta"><span id="cta"></span><span class="arrow">▶</span></div>
+  </main>
+  <script type="module" src="./src/kiosk.ts"></script>
+</body>
+</html>

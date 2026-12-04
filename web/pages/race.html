@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Neon Drift</title>
+  <link rel="stylesheet" href="./src/neon.css">
+  <link rel="stylesheet" href="./src/race.css">
+</head>
+<body class="window">
+  <main id="game" class="scan">
+    <canvas id="track"></canvas>
+    <div class="hud" id="hud" hidden>
+      <div class="stat"><span class="label" id="l-pos"></span><span class="value glow-pink" id="pos"></span></div>
+      <div class="stat"><span class="label" id="l-lap"></span><span class="value glow-cyan" id="lap"></span></div>
+      <div class="stat"><span class="label" id="l-time"></span><span class="value mono" id="time"></span></div>
+    </div>
+    <div class="boost" id="boost" hidden><span class="label" id="l-boost"></span><div class="meter" id="meter"><i></i></div></div>
+    <canvas class="minimap" id="minimap"></canvas>
+    <div class="banner" id="banner" hidden></div>
+    <div class="ends" id="ends" hidden></div>
+    <footer class="foot"><kbd id="keys"></kbd><span id="leave"></span></footer>
+  </main>
+  <script type="module" src="./src/race.ts"></script>
+</body>
+</html>

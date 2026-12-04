@@ -6,6 +6,7 @@ body { display: flex; align-items: flex-end; justify-content: center; }
 .portrait { animation: rise .5s .05s both; }
 .portrait .frame { padding: 2px; }
 .portrait canvas { display: block; width: 60px; height: 75px; image-rendering: pixelated; background: radial-gradient(circle at 50% 35%, #3b5a7a, #182433); }
+.portrait canvas.player { height: 60px; }
 .talk { animation: rise .5s .12s both; min-height: 112px; display: flex; flex-direction: column; }
 .name { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; }
 .text { min-height: 40px; }

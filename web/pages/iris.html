@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Iris</title>
+  <link rel="stylesheet" href="./src/orbit.css">
+  <link rel="stylesheet" href="./src/iris.css">
+</head>
+<body class="orbit">
+  <div class="backdrop scan"></div>
+  <main class="win" id="win">
+    <aside class="who">
+      <div class="ring">
+        <canvas id="head" width="600" height="600"></canvas>
+      </div>
+      <div class="name glow" id="name"></div>
+      <div class="label" id="role"></div>
+      <div class="channel mono"><span class="dot pulse"></span><span id="channel"></span></div>
+    </aside>
+    <section class="talk">
+      <div class="corner tl"></div><div class="corner br"></div>
+      <p class="text" id="text"></p>
+      <div class="choices" id="choices"></div>
+    </section>
+  </main>
+  <script type="module" src="./src/iris.ts"></script>
+</body>
+</html>

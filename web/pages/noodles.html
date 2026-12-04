@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Noodle bar sign</title>
+  <style>
+    /* The sign over Kai's counter, 2 by 7 blocks, with no background. */
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+    .sign { position: absolute; left: 0; top: 0; width: 128px; height: 448px; transform-origin: 0 0; font-family: var(--n-sans);
+      display: flex; flex-direction: column; align-items: center; }
+    .name { margin-top: 6px; font-size: 19px; font-weight: 800; letter-spacing: 3px; }
+    svg { width: 96px; height: 84px; margin-top: 2px; overflow: visible; }
+    .bowl { fill: none; stroke: #fff4e0; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 3px #ffb02e) drop-shadow(0 0 8px #ff8a00); }
+    .sticks { stroke: #ffe9fb; stroke-width: 3.5; stroke-linecap: round; filter: drop-shadow(0 0 3px #ff3fc8) drop-shadow(0 0 8px #ff3fc8); }
+    .steam { fill: none; stroke: #e8feff; stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 3px #2ef2ff) drop-shadow(0 0 6px #2ef2ff);
+      animation: steam 2.4s ease-in-out infinite; }
+    .steam:nth-of-type(2) { animation-delay: .8s; }
+    .steam:nth-of-type(3) { animation-delay: 1.6s; }
+    @keyframes steam { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+    .word { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; margin: 6px 0; width: 100px;
+      border: 3px solid #ffe2d0; border-radius: 14px; box-sizing: border-box;
+      box-shadow: 0 0 4px #ff8a00, 0 0 12px #ff8a00, inset 0 0 8px #ff8a00, inset 0 0 22px rgba(255, 120, 0, .4); }
+    .letter { font-size: 40px; font-weight: 600; line-height: 40px; }
+    .open { margin-bottom: 8px; font-family: var(--n-mono); font-size: 15px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; }
+    .glow-orange { color: #fff3e0; text-shadow: 0 0 2px #fff, 0 0 6px #ff9a1f, 0 0 14px #ff8a00, 0 0 26px rgba(255, 110, 0, .8); }
+  </style>
+</head>
+<body>
+  <main class="sign">
+    <div class="name glow-pink" id="name"></div>
+    <svg viewBox="0 0 96 84">
+      <path class="steam" d="M34 30 q-6 -8 0 -14 q6 -6 0 -14" />
+      <path class="steam" d="M48 30 q-6 -8 0 -14 q6 -6 0 -14" />
+      <path class="steam" d="M62 30 q-6 -8 0 -14 q6 -6 0 -14" />
+      <line class="sticks" x1="58" y1="44" x2="90" y2="10" />
+      <line class="sticks" x1="64" y1="46" x2="94" y2="18" />
+      <path class="bowl" d="M8 44 H88 Q86 70 60 76 H36 Q10 70 8 44 Z" />
+      <path class="bowl" d="M36 80 H60" />
+    </svg>
+    <div class="word" id="word"></div>
+    <div class="open glow-cyan blink" id="open"></div>
+  </main>
+  <script type="module" src="./src/noodles.ts"></script>
+</body>
+</html>

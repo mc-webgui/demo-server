@@ -9,8 +9,12 @@ export interface Me {
   /** The game's language code, such as en_us or ru_ru, as the game server has it. */
   language: string;
   coins: number;
+  /** The district's money, from the exchange. */
+  credits: number;
   step: number;
-  steps: { id: string; station: string }[];
+  /** Which world the current step is in. */
+  act: Act;
+  steps: { id: string; station: string; act: Act }[];
   station: Station | null;
   finished: boolean;
   deaths: number;
@@ -18,9 +22,13 @@ export interface Me {
   finishedAt: number | null;
 }
 
+export type Act = 'village' | 'neon' | 'orbit';
+
 export interface Station {
   id: string;
   name: string;
+  /** The world's key: minecraft:webgui_village, minecraft:webgui_neon or minecraft:webgui_orbit. */
+  world: string;
   x: number;
   y: number;
   z: number;
@@ -41,10 +49,16 @@ export interface World {
   online: OnlinePlayer[];
   stations: Station[];
   steps: number;
-  notes: { at: number; name: string; text: string }[];
+  route: { id: string; act: Act }[];
+  /** Notes from the board, and messages sent home from the station ({@code from: 'orbit'}). */
+  notes: { at: number; name: string; text: string; from?: 'board' | 'orbit' }[];
   feed: FeedEntry[];
   finishers: { name: string; millis: number; at: number }[];
-  market: { id: string; item: string; count: number; base: number; price: number }[];
+  market: { id: string; act: Act; item: string; count: number; base: number; price: number }[];
+  /** Credits for one coin now, and over the last few minutes. */
+  exchange: { rate: number; history: { at: number; rate: number }[] };
+  /** The last one through the lift gate. */
+  hacked: { name: string; at: number } | null;
 }
 
 /** Something that happened, as a translation key and its values. */
@@ -66,12 +80,24 @@ export class Live {
   private socket: WebSocket | null = null;
   private handlers = new Map<string, Handler[]>();
   private retry = 1000;
+  /** The longest wait between tries: a game wants its line back sooner than a sign does. */
+  private readonly maxRetry: number;
+  online = false;
 
   private readonly page: string;
 
-  constructor(page: string) {
+  constructor(page: string, options: { maxRetry?: number } = {}) {
     this.page = page;
+    this.maxRetry = options.maxRetry ?? 15000;
     this.connect();
+  }
+
+  /** Gives up on a line that has gone quiet without closing, and dials again. */
+  reconnect(): void {
+    const socket = this.socket;
+    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    this.retry = 0;
+    socket.close();
   }
 
   on(type: string, handler: Handler): void {
@@ -104,6 +130,7 @@ export class Live {
     this.socket = socket;
     socket.onopen = () => {
       this.retry = 1000;
+      this.online = true;
       this.emit('status', 'online');
     };
     socket.onmessage = (event) => {
@@ -116,9 +143,12 @@ export class Live {
       this.emit(message.type, message);
     };
     socket.onclose = () => {
+      // A line given up on can close after its successor opened: that one is still good.
+      if (this.socket !== socket) return;
+      this.online = false;
       this.emit('status', 'offline');
       setTimeout(() => this.connect(), this.retry);
-      this.retry = Math.min(this.retry * 2, 15000);
+      this.retry = Math.min(Math.max(this.retry * 2, 1000), this.maxRetry);
     };
   }
 }

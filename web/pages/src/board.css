@@ -24,8 +24,8 @@ header { grid-column: 1 / -1; display: flex; align-items: center; justify-conten
 .note {
   position: relative; padding: 14px 14px 10px; background: #f4ecd6; box-shadow: 0 6px 0 rgba(0,0,0,.25);
   font-size: 16px; line-height: 20px; overflow: hidden; display: flex; flex-direction: column;
-  animation: pin .5s cubic-bezier(.2,.8,.2,1.2) both;
 }
+.note.new { animation: pin .5s cubic-bezier(.2,.8,.2,1.2) both; }
 .note:nth-child(3n+1) { transform: rotate(-1.5deg); }
 .note:nth-child(3n+2) { transform: rotate(1deg); background: #fff7c2; }
 .note:nth-child(3n) { transform: rotate(-.5deg); background: #e9f3ff; }
@@ -43,9 +43,16 @@ ul { list-style: none; margin: 0; padding: 0; }
 .online .bar { flex: 1; height: 6px; background: rgba(255,255,255,.15); position: relative; }
 .online .bar i { position: absolute; inset: 0 auto 0 0; background: #8fe36b; }
 .online .me { color: #ffef8a; }
-.feed li { font-size: 14px; line-height: 18px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.08); animation: rise .4s both; }
+.feed li { font-size: 14px; line-height: 18px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+.feed li.new { animation: rise .4s both; }
 .feed .when { color: #b89a6e; font-size: 12px; }
 
 @keyframes pin { from { opacity: 0; transform: translateY(-14px) rotate(-6deg); } }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 @keyframes pulse { 50% { opacity: .4; } }
+
+/* A telegram from orbit: pale blue paper, a stamp, no pin. */
+.note.orbit, .note.orbit:nth-child(n) { background: linear-gradient(180deg, #e6f6ff, #cfe9fb); border: 1px dashed #5b9ccc; transform: rotate(.6deg); }
+.note.orbit::before { display: none; }
+.note.orbit .stamp { align-self: flex-start; font-size: 11px; letter-spacing: .08em; color: #1f5f8f; border: 2px solid #1f5f8f; border-radius: 3px; padding: 0 4px; transform: rotate(-4deg); text-transform: uppercase; }
+.note.orbit .by { color: #2d5f80; }

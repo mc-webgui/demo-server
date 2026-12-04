@@ -14,7 +14,7 @@ repositories {
 
 dependencies {
     compileOnly 'io.papermc.paper:paper-api:26.3.build.273-stable'
-    compileOnly 'maven.modrinth:webgui:2.7.0+paper'
+    compileOnly 'maven.modrinth:webgui:2.8.0+paper'
 }
 
 java {

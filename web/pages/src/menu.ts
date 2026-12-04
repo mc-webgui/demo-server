@@ -7,11 +7,14 @@ import { Live, type Me, type World } from './live';
 languageKnown().then(start);
 
 function start(): void {
-  // The page F6 opens: the player's journal, from the server's own record of their journey.
+  // The server's main menu, which F6 opens: the player's journey from the server's own record,
+  // a way to start it over, and what this server is.
   setUp({ zoomTo: 960 });
   const live = new Live('menu');
   const $ = (id: string) => document.getElementById(id)!;
 
+  $('menu-title').textContent = t('menu.main');
+  $('menu-sub').textContent = t('menu.main.sub');
   $('title').textContent = t('menu.title');
   $('l-coins').textContent = t('menu.coins');
   $('l-time').textContent = t('menu.time');
@@ -22,6 +25,30 @@ function start(): void {
   $('links').textContent = t('menu.links');
   $('close').textContent = t('menu.close');
   $('close').addEventListener('click', () => closeGui());
+
+  // Starting over takes a second click, so a slip of the mouse costs nothing.
+  const again = $('restart');
+  let sure = 0;
+  const unsure = () => {
+    sure = 0;
+    again.classList.remove('sure');
+    again.textContent = t('menu.restart');
+    $('restart-note').textContent = t('menu.restart.note');
+  };
+  unsure();
+  again.addEventListener('click', () => {
+    if (sure) {
+      clearTimeout(sure);
+      live.send({ type: 'restart' });
+      // A moment for the message to leave before the page goes.
+      setTimeout(() => closeGui(), 150);
+      return;
+    }
+    again.classList.add('sure');
+    again.textContent = t('menu.restart.sure');
+    $('restart-note').textContent = t('menu.restart.warn');
+    sure = window.setTimeout(unsure, 4000);
+  });
 
   let me: Me | null = null;
   live.on('me', (m: Me) => {
@@ -35,6 +62,8 @@ function start(): void {
       return h('li', { class: state }, h('span', { class: 'box' }), h('span', { class: 'mc g' }, t('goal.' + s.id)),
         state === 'now' ? h('span', { class: 'mc c-gold' }, t('menu.now')) : null);
     }));
+    // The step the player is on, in sight even when the list scrolls.
+    $('steps').querySelector('.now')?.scrollIntoView({ block: 'nearest' });
     tick();
   });
 

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Iris</title>
+  <link rel="stylesheet" href="./src/orbit.css">
+  <style>
+    /* A transparent screen over the projector: only light, nothing behind it. */
+    /* A dim volume of projected light behind her: in a bright hub, cyan lines alone would be
+       lost against the white walls. */
+    .holo { width: 384px; height: 504px; cursor: pointer;
+      background: radial-gradient(ellipse 46% 44% at 50% 34%, rgba(2, 18, 30, .78), rgba(2, 18, 30, .5) 55%, transparent 100%); }
+    canvas { position: absolute; left: 0; top: 0; }
+    /* The beam rising from the projector below the screen. */
+    .beam {
+      position: absolute; left: 50%; bottom: 0; width: 300px; height: 470px; transform: translateX(-50%);
+      background: radial-gradient(ellipse 50% 100% at 50% 100%, rgba(98, 230, 255, .4), rgba(98, 230, 255, .12) 55%, transparent 75%);
+      clip-path: polygon(44% 100%, 56% 100%, 100% 0, 0 0);
+      animation: beam 3.2s ease-in-out infinite;
+    }
+    .floor {
+      position: absolute; left: 50%; bottom: 4px; width: 180px; height: 26px; transform: translateX(-50%);
+      border-radius: 50%; border: 1px solid rgba(98, 230, 255, .55);
+      box-shadow: 0 0 18px rgba(98, 230, 255, .45), inset 0 0 14px rgba(98, 230, 255, .35);
+    }
+    .floor::after {
+      content: ''; position: absolute; inset: 6px 30px; border-radius: 50%; border: 1px solid rgba(98, 230, 255, .35);
+      animation: o-pulse 2.4s ease-in-out infinite;
+    }
+    .tag { position: absolute; left: 0; right: 0; top: 336px; text-align: center; animation: flicker 7s infinite; }
+    .name { font-weight: 300; font-size: 40px; letter-spacing: .5em; margin-right: -.5em; }
+    .role { margin-top: 2px; }
+    .talk {
+      display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding: 6px 14px;
+      border: 1px solid var(--cyan-soft); border-radius: 999px; font-size: 13px; color: var(--ice);
+      background: rgba(98, 230, 255, .08); box-shadow: 0 0 16px rgba(98, 230, 255, .25);
+      animation: o-pulse 2.2s ease-in-out infinite;
+    }
+    .holo:hover .talk { background: rgba(98, 230, 255, .2); }
+    @keyframes beam { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
+    @keyframes flicker { 0%, 92%, 100% { opacity: 1; } 93% { opacity: .5; } 94% { opacity: 1; } 96% { opacity: .7; } }
+  </style>
+</head>
+<body class="orbit">
+  <main class="stage holo scan" id="holo">
+    <div class="beam"></div>
+    <canvas id="head" width="384" height="330"></canvas>
+    <div class="tag">
+      <div class="name glow" id="name"></div>
+      <div class="label role" id="role"></div>
+      <div class="talk"><span class="dot pulse"></span><span id="talk"></span></div>
+    </div>
+    <div class="floor"></div>
+  </main>
+  <script type="module" src="./src/iris-holo.ts"></script>
+</body>
+</html>

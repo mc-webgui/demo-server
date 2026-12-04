@@ -25,7 +25,8 @@ services:
       VERSION: "26.3"
       # Clients from 1.20.1 on join through ViaVersion and ViaBackwards.
       MODRINTH_PROJECTS: "viaversion,viabackwards,placeholderapi,webgui"
-      SEED: "7777"
+      # The skies of the neon district and the station.
+      DATAPACKS: /datapacks/webgui-demo.zip
       ONLINE_MODE: ${ONLINE_MODE:-TRUE}
       MOTD: "WebGUI demo: a walk through a village made of web pages"
       MAX_PLAYERS: ${MAX_PLAYERS:-50}

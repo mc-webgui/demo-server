@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Gate panel</title>
+  <style>
+    /* The panel beside the spire's gate, 2.6 by 2.2 blocks. */
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #050309; cursor: pointer; }
+    .panel { position: absolute; left: 0; top: 0; width: 416px; height: 352px; transform-origin: 0 0; box-sizing: border-box;
+      color: var(--n-text); font-family: var(--n-mono);
+      background: radial-gradient(90% 60% at 50% 0%, rgba(255, 63, 200, .14), transparent 70%), linear-gradient(180deg, #0f0619, #06030b);
+      border: 3px solid #241036; }
+    .head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 8px; border-bottom: 2px solid rgba(255, 63, 200, .35); }
+    .head .t { font-family: var(--n-sans); font-size: 22px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; }
+    .head .g { font-size: 15px; color: var(--n-yellow); letter-spacing: 2px; padding: 2px 8px; border: 2px solid rgba(255, 225, 77, .6); }
+    .status { margin: 14px 16px 0; height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      border: 2px solid currentColor; color: var(--n-red); background: rgba(255, 51, 102, .07); }
+    .status .s { font-family: var(--n-sans); font-size: 34px; font-weight: 800; letter-spacing: 5px; text-transform: uppercase; line-height: 38px; }
+    .status .lock { font-size: 13px; letter-spacing: 2px; opacity: .85; }
+    .status.granted { color: var(--n-green); background: rgba(61, 255, 162, .08); }
+    .rows { margin: 12px 16px 0; }
+    .row { display: flex; justify-content: space-between; align-items: baseline; height: 30px; border-bottom: 1px dashed rgba(255, 255, 255, .1); font-size: 14px; }
+    .row .k { color: var(--n-dim); text-transform: uppercase; letter-spacing: 1px; font-size: 12px; }
+    .row .v { color: var(--n-text); }
+    .row .v.c { color: var(--n-cyan); }
+    .row .v.y { color: var(--n-yellow); }
+    .flap { display: inline-block; min-width: 1ch; }
+    .flap.turn { animation: flap .28s steps(3); }
+    @keyframes flap { 0% { transform: scaleY(.2); filter: brightness(2); } }
+    .hint { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; display: flex; align-items: center; justify-content: center; gap: 10px;
+      font-family: var(--n-sans); font-size: 16px; font-weight: 600; letter-spacing: 1px; color: var(--n-dim); border-top: 2px solid rgba(255, 255, 255, .06); }
+    .hint.act { color: #12051f; background: linear-gradient(90deg, var(--n-cyan), #8ff8ff, var(--n-cyan)); font-weight: 800; animation: breathe 1.6s ease-in-out infinite; }
+    .hint.go { color: #04140c; background: var(--n-green); font-weight: 800; }
+    @keyframes breathe { 50% { filter: brightness(1.25); } }
+    .denied { position: absolute; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+      background: repeating-linear-gradient(135deg, rgba(255, 51, 102, .22) 0 18px, rgba(60, 0, 20, .2) 18px 36px), rgba(30, 0, 10, .94);
+      animation: alarm .5s steps(2) 4; }
+    .denied .s { font-family: var(--n-sans); font-size: 40px; font-weight: 800; letter-spacing: 4px; text-transform: uppercase; text-align: center; line-height: 44px; }
+    .denied .n { font-size: 18px; color: #ffd0dc; }
+    @keyframes alarm { 50% { background-color: rgba(120, 0, 30, .96); } }
+  </style>
+</head>
+<body>
+  <main class="panel scan">
+    <div class="head"><span class="t glow-pink" id="title"></span><span class="g" id="gate"></span></div>
+    <div class="status" id="status"><span class="s" id="state"></span><span class="lock" id="lock"></span></div>
+    <div class="rows">
+      <div class="row"><span class="k" id="k-next"></span><span class="v c" id="dest"></span></div>
+      <div class="row"><span class="k" id="k-board"></span><span class="v y" id="countdown"></span></div>
+      <div class="row"><span class="k" id="k-last"></span><span class="v" id="last"></span></div>
+    </div>
+    <div class="hint" id="hint"></div>
+    <div class="denied" id="denied" hidden><span class="s glow-red" id="denied-text"></span><span class="n" id="denied-name"></span></div>
+  </main>
+  <script type="module" src="./src/terminal.ts"></script>
+</body>
+</html>

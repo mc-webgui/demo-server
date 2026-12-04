@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Neon Drift screen</title>
+  <link rel="stylesheet" href="./src/neon.css">
+  <link rel="stylesheet" href="./src/race.css">
+</head>
+<body class="screen">
+  <main id="game" class="scan">
+    <canvas id="track"></canvas>
+    <header class="top">
+      <span class="title glow-pink flicker slow" id="title"></span>
+      <span class="where" id="where"></span>
+    </header>
+    <div class="board" id="board" hidden>
+      <div class="lapline"><span class="glow-cyan" id="lap"></span><span class="mono" id="clock"></span></div>
+      <ol class="standings" id="standings"></ol>
+    </div>
+    <div class="ends" id="ends" hidden></div>
+  </main>
+  <script type="module" src="./src/race-screen.ts"></script>
+</body>
+</html>
