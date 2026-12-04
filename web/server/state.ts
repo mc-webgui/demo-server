@@ -9,6 +9,8 @@ export interface PlayerRecord {
   /** Index into STEPS of what they are doing now; STEPS.length once they are done. */
   step: number;
   coins: number;
+  /** The neon district's money: coins changed at the kiosk, and the pay for the hack. */
+  credits?: number;
   startedAt: number;
   finishedAt?: number;
   deaths: number;
@@ -45,6 +47,15 @@ export interface Note {
   at: number;
   name: string;
   text: string;
+  /** Written on the board itself, or sent down from the station's comms console. */
+  from?: 'board' | 'orbit';
+}
+
+/** One player's record at one of the arcade games. */
+export interface ArcadeScore {
+  name: string;
+  wins: number;
+  played: number;
 }
 
 export interface Finisher {
@@ -59,6 +70,7 @@ interface Saved {
   feed: FeedEntry[];
   finishers: Finisher[];
   sold: Record<string, number>;
+  arcade: Record<string, Record<string, ArcadeScore>>;
 }
 
 const MAX_NOTES = 30;
@@ -75,6 +87,8 @@ export class State {
   finishers: Finisher[] = [];
   /** Purchases of each ware that still push its price up; they wear off over time. */
   sold: Record<string, number> = {};
+  /** Wins and games played at each arcade game, by game and then by player. */
+  arcade: Record<string, Record<string, ArcadeScore>> = {};
   private saveTimer: NodeJS.Timeout | null = null;
 
   private readonly file: string;
@@ -88,6 +102,7 @@ export class State {
       this.feed = (saved.feed ?? []).filter((e) => typeof e.key === 'string');
       this.finishers = saved.finishers ?? [];
       this.sold = saved.sold ?? {};
+      this.arcade = saved.arcade ?? {};
     }
   }
 
@@ -108,6 +123,7 @@ export class State {
   price(wareId: string): number {
     const ware = WARES.find((w) => w.id === wareId);
     if (!ware) return Infinity;
+    if (ware.fixed) return ware.base;
     return ware.base + Math.ceil(((this.sold[wareId] ?? 0) * ware.base) / 10);
   }
 
@@ -130,8 +146,8 @@ export class State {
     this.save();
   }
 
-  addNote(name: string, text: string): void {
-    this.notes.unshift({ at: Date.now(), name, text });
+  addNote(name: string, text: string, from: 'board' | 'orbit' = 'board'): void {
+    this.notes.unshift({ at: Date.now(), name, text, from });
     this.notes.length = Math.min(this.notes.length, MAX_NOTES);
     this.save();
   }
@@ -150,9 +166,29 @@ export class State {
   restart(record: PlayerRecord): void {
     record.step = 0;
     record.coins = START_COINS;
+    record.credits = 0;
     record.startedAt = Date.now();
     record.finishedAt = undefined;
     this.save();
+  }
+
+  /** Counts a finished match: everyone in it played, and the winner, if any, won. */
+  arcadeResult(game: string, players: { uuid: string; name: string }[], winner: string | null): void {
+    const table = (this.arcade[game] ??= {});
+    for (const p of players) {
+      const score = (table[p.uuid] ??= { name: p.name, wins: 0, played: 0 });
+      score.name = p.name;
+      score.played += 1;
+      if (p.uuid === winner) score.wins += 1;
+    }
+    this.save();
+  }
+
+  /** The best at a game, most wins first. */
+  arcadeTop(game: string, count = 8): ArcadeScore[] {
+    return Object.values(this.arcade[game] ?? {})
+      .sort((a, b) => b.wins - a.wins || a.played - b.played)
+      .slice(0, count);
   }
 
   done(record: PlayerRecord): boolean {
@@ -170,6 +206,7 @@ export class State {
         feed: this.feed,
         finishers: this.finishers,
         sold: this.sold,
+        arcade: this.arcade,
       };
       mkdirSync(dirname(this.file), { recursive: true });
       writeFileSync(this.file + '.tmp', JSON.stringify(saved, null, 1));

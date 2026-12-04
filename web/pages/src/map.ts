@@ -1,6 +1,7 @@
 import { loadGameFont } from '@webgui/client';
 import { onLanguage, t } from './i18n';
 import { face, h } from './kit';
+import { FIELDS, HILL, ISLETS, PIER, POND, ROADS, SQUARE, STREAM, rim } from './island';
 import { Live, type World } from './live';
 import { fitScreen } from './screen';
 
@@ -13,12 +14,17 @@ const live = new Live('map');
 const $ = (id: string) => document.getElementById(id)!;
 const W = 800;
 const H = 450;
-const PAD = 70;
+/** The village's world; the other two are not on this map. */
+const VILLAGE = 'minecraft:webgui_village';
+
+// The whole island fills the map, north up as on the game's own maps.
+const SCALE = 1.55;
+const project = (x: number, z: number) => [W / 2 + 30 + x * SCALE, H / 2 + 14 + z * SCALE];
+const pt = (x: number, z: number) => project(x, z).map((v) => v.toFixed(1)).join(',');
 
 let myUuid = '';
 live.on('me', (me) => (myUuid = me.uuid));
 
-let project = (x: number, z: number) => [W / 2 + x, H / 2 + z];
 let stationsKey = '';
 const markers = new Map<string, HTMLElement>();
 
@@ -32,18 +38,47 @@ function words(): void {
 type Box = { x: number; y: number; w: number; h: number };
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-function layOut(w: World): void {
+/** The island itself, drawn once: its rim with the rock under it, the fields, the pond, the roads. */
+function land(): void {
+  const outline = rim().map(([x, z]) => pt(x, z)).join(' ');
+  const below = rim().map(([x, z]) => {
+    const [px, py] = project(x, z);
+    return `${px.toFixed(1)},${(py + 7).toFixed(1)}`;
+  }).join(' ');
+  const line = (points: [number, number][]) => points.map(([x, z]) => pt(x, z)).join(' ');
+  const [hx, hy] = project(HILL.x, HILL.z);
+  const [px, py] = project(POND.x, POND.z);
+  const [sx, sy] = project(SQUARE.x, SQUARE.z);
+  const box = ([x0, z0, x1, z1]: number[], fill: string) => {
+    const [ax, ay] = project(x0, z0);
+    const [bx, by] = project(x1 + 1, z1 + 1);
+    return `<rect x="${ax}" y="${ay}" width="${bx - ax}" height="${by - ay}" fill="${fill}"/>`;
+  };
+  $('land').innerHTML = `
+    <defs><clipPath id="isle"><polygon points="${outline}"/></clipPath></defs>
+    ${ISLETS.map(([x, z, r]) => {
+      const [ix, iy] = project(x, z);
+      return `<ellipse cx="${ix}" cy="${iy + 3}" rx="${r * SCALE}" ry="${r * SCALE * 0.8}" fill="#3b2f2a"/>`
+        + `<ellipse cx="${ix}" cy="${iy}" rx="${r * SCALE}" ry="${r * SCALE * 0.8}" fill="#4d8a3c"/>`;
+    }).join('')}
+    <polygon points="${below}" fill="#3b2f2a"/>
+    <polygon points="${outline}" fill="#4f8f3d" stroke="#2c5a26" stroke-width="2"/>
+    <g clip-path="url(#isle)" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="1.5">
+      ${[14, 26, 38, 50].map((r) => `<circle cx="${hx}" cy="${hy}" r="${r * SCALE}"/>`).join('')}
+    </g>
+    ${FIELDS.map((f) => box(f, '#8a6a3a')).join('')}
+    ${box(PIER, '#9c7a4f')}
+    <polyline points="${line(STREAM)}" fill="none" stroke="#4f8fe0" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="${px}" cy="${py}" r="${POND.r * SCALE}" fill="#4f8fe0"/>
+    ${ROADS.map((r) => `<polyline points="${line(r)}" fill="none" stroke="#c8ad7c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`).join('')}
+    <circle cx="${sx}" cy="${sy}" r="${SQUARE.r * SCALE}" fill="#a9a9a0"/>`;
+}
+
+function layOut(world: World): void {
+  const w = { ...world, stations: world.stations.filter((s) => !s.world || s.world === VILLAGE) };
   const key = w.stations.map((s) => s.id + s.x + s.z).join() + document.documentElement.lang;
   if (key === stationsKey || !w.stations.length) return;
   stationsKey = key;
-  const xs = w.stations.map((s) => s.x);
-  const zs = w.stations.map((s) => s.z);
-  const [minX, maxX, minZ, maxZ] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
-  const scale = Math.min((W - PAD * 2) / Math.max(1, maxX - minX), (H - PAD * 2 - 30) / Math.max(1, maxZ - minZ));
-  const cx = (minX + maxX) / 2;
-  const cz = (minZ + maxZ) / 2;
-  // North is up, as on the game's own maps.
-  project = (x, z) => [W / 2 + (x - cx) * scale, H / 2 + 20 + (z - cz) * scale];
 
   for (const el of document.querySelectorAll('.station, .label')) el.remove();
   // Stops a few steps apart, like the board and the square around it, share one marker.
@@ -73,7 +108,7 @@ function layOut(w: World): void {
     label.style.top = `${spot.y}px`;
   });
   // The route, stop by stop, as a dashed line.
-  const order = ['guide', 'board', 'market', 'workshop', 'observatory', 'cliff', 'finale'];
+  const order = ['guide', 'board', 'market', 'workshop', 'observatory', 'rift'];
   const points = order.map((id) => w.stations.find((s) => s.id === id)).filter(Boolean).map((s) => project(s!.x, s!.z).join(','));
   $('route').innerHTML = `<polyline points="${points.join(' ')}" fill="none" stroke="rgba(255,210,122,.45)" stroke-width="3" stroke-dasharray="8 8" stroke-linejoin="round"/>`;
 }
@@ -82,7 +117,7 @@ function render(w: World): void {
   layOut(w);
   const seen = new Set<string>();
   for (const p of w.online) {
-    if (!p.pos || p.pos.world !== 'minecraft:overworld') continue;
+    if (!p.pos || p.pos.world !== VILLAGE) continue;
     seen.add(p.uuid);
     let el = markers.get(p.uuid);
     if (!el) {
@@ -106,6 +141,7 @@ function render(w: World): void {
   }
 }
 
+land();
 words();
 live.on('world', render);
 onLanguage(words);

@@ -12,6 +12,9 @@
     "ws": "^8.18.3"
   },
   "devDependencies": {
+    "@fontsource/exo-2": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/manrope": "^5.3.0",
     "@types/node": "^24.0.0",
     "@types/ws": "^8.18.1",
     "@webgui/client": "^1.11.0",

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sheepdog Trials</title>
+  <style>
+    /* The game's big screen on the village green, 9 by 5 blocks: the meadow fills it. */
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #3d6e27; cursor: pointer; }
+    #stage { position: absolute; inset: 0; }
+    canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  </style>
+</head>
+<body data-theme="village">
+  <div id="stage"><canvas id="field"></canvas></div>
+  <script type="module" src="./src/sheep-screen.ts"></script>
+</body>
+</html>

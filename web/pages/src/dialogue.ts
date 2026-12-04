@@ -21,9 +21,14 @@ export class Dialogue {
 
   readonly lines: Record<string, Line>;
 
-  constructor(lines: Record<string, Line>, options: { name: string; role: string; profession: string; side?: HTMLElement }) {
+  /**
+   * `profession` draws a villager's face; `skin` instead draws a player's, from one of the game's
+   * skin textures such as `entity/player/slim/ari`, for people who are not villagers.
+   */
+  constructor(lines: Record<string, Line>,
+    options: { name: string; role: string; profession?: string; skin?: string; side?: HTMLElement }) {
     this.lines = lines;
-    const canvas = h('canvas', { width: 8, height: 10 });
+    const canvas = options.skin ? h('canvas', { width: 8, height: 8, class: 'player' }) : h('canvas', { width: 8, height: 10 });
     this.textEl = h('div', { class: 'mc text' });
     this.choicesEl = h('div', { class: 'choices' });
     const name = h('span', { class: 'mc x2 c-gold' }, options.name);
@@ -36,11 +41,12 @@ export class Dialogue {
           this.textEl, this.choicesEl),
         options.side ? h('div', { class: 'mc-tooltip side' }, options.side) : null),
     );
-    drawFace(canvas, options.profession);
+    if (options.skin) drawPlayerFace(canvas, options.skin);
+    else drawFace(canvas, options.profession ?? 'none');
     // The villager that was clicked, when one opened the page: its own name wins.
     const showName = () => {
       const clean = entityStore.get()?.name?.replace(/"/g, '');
-      if (clean && !/^villager$/i.test(clean)) name.textContent = clean;
+      if (clean && !/^(villager|mannequin)$/i.test(clean)) name.textContent = clean;
     };
     showName();
     entityStore.subscribe(showName);
@@ -95,6 +101,21 @@ export class Dialogue {
         },
       }, h('span', { class: 'k' }, `[${n + 1}]`), h('span', { class: 't' }, choice.text))));
   }
+}
+
+/** A player's face from a skin texture: the head's front, with the hat layer over it. */
+async function drawPlayerFace(canvas: HTMLCanvasElement, skin: string): Promise<void> {
+  const url = tex(skin);
+  if (!url) return;
+  const img = new Image();
+  img.src = url;
+  await img.decode().catch(() => {});
+  if (!img.naturalWidth) return;
+  const g = canvas.getContext('2d')!;
+  const scale = img.naturalWidth / 64;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(img, 8 * scale, 8 * scale, 8 * scale, 8 * scale, 0, 0, 8, 8);
+  g.drawImage(img, 40 * scale, 8 * scale, 8 * scale, 8 * scale, 0, 0, 8, 8);
 }
 
 /** A villager's face from the game's own textures: skin, plains outfit, nose and the profession's hat. */

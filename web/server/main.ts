@@ -3,9 +3,12 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { extname, join, normalize, resolve } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { STEPS, WARES } from './journey.ts';
+import { actOf, rate, rateHistory, STEPS, WARES } from './journey.ts';
+import { connected, makePuzzle, type Puzzle } from './hack.ts';
 import { State, type PlayerRecord, type Position, type Station } from './state.ts';
 import { verifyToken } from './token.ts';
+import { Arcade } from './arcade.ts';
+import { GAMES } from './games/index.ts';
 
 const PORT = Number(process.env.PORT ?? 8080);
 const TOKEN_SECRET = Buffer.from(required('TOKEN_SECRET'), 'base64');
@@ -81,8 +84,10 @@ function me(record: PlayerRecord) {
     name: record.name,
     language: record.language ?? 'en_us',
     coins: record.coins,
+    credits: record.credits ?? 0,
     step: record.step,
-    steps: STEPS.map((s) => ({ id: s.id, station: s.station })),
+    act: actOf(record.step),
+    steps: STEPS.map((s) => ({ id: s.id, station: s.station, act: s.act })),
     station: step ? state.stations.find((s) => s.id === step.station) ?? null : null,
     finished: state.done(record),
     deaths: record.deaths,
@@ -101,10 +106,13 @@ function world() {
     }),
     stations: state.stations,
     steps: STEPS.length,
+    route: STEPS.map((s) => ({ id: s.id, act: s.act })),
     notes: state.notes,
     feed: state.feed.slice(0, 15),
     finishers: state.finishers.slice(0, 10),
-    market: WARES.map((w) => ({ id: w.id, item: w.item, count: w.count, base: w.base, price: state.price(w.id) })),
+    market: WARES.map((w) => ({ id: w.id, act: w.act, item: w.item, count: w.count, base: w.base, price: state.price(w.id) })),
+    exchange: { rate: rate(Date.now()), history: rateHistory(Date.now()) },
+    hacked: lastHack,
   };
 }
 
@@ -136,37 +144,137 @@ setInterval(() => {
 }, 60_000);
 
 const lastNote = new Map<string, number>();
+const puzzles = new Map<string, Puzzle>();
+/** The last one through the elevator gate, for the terminal beside it. */
+let lastHack: { name: string; at: number } | null = null;
+
+// The exchange rate moves on its own: the ticker hears of it every few seconds.
+setInterval(touchWorld, 4000);
+
+/** Notes from the board and transmissions from orbit share one rule: one every 20 seconds. */
+function noteAllowed(socket: PageSocket, uuid: string): boolean {
+  const last = lastNote.get(uuid) ?? 0;
+  if (Date.now() - last < 20_000) {
+    send(socket, { type: 'error', key: 'error.note-wait' });
+    return false;
+  }
+  lastNote.set(uuid, Date.now());
+  return true;
+}
+
+/** Pages on screens in the world cannot open a window themselves: the plugin does, for whoever clicked. */
+const SCREEN_GUIS: Record<string, string> = {
+  'sign-open': 'sign.html',
+  'terminal-open': 'hack.html',
+  'console-open': 'transmit.html',
+  'iris-open': 'iris.html',
+  'kiosk-open': 'exchange.html',
+};
+
+/** The games in each world, for whoever wants to play once they know their way about. */
+const arcade = new Arcade(GAMES, state, () => pages, (game, players, result) => {
+  const winner = result.winner === null ? null : players[result.winner];
+  state.arcadeResult(game.id, players, winner?.uuid ?? null);
+  if (winner && players.length > 1) {
+    const score = game.feedScore?.(result) ?? result.scores.join(':');
+    state.log(score ? 'feed.arcade-won' : 'feed.arcade-won-bare', { name: winner.name, game: game.id, score });
+    touchWorld();
+  }
+});
+
+/** Back to the gate at the start of the journey, with the purse it starts with. */
+function restart(record: PlayerRecord): void {
+  const began = record.step > 0;
+  state.restart(record);
+  if (began) state.log('feed.again', { name: record.name });
+  game({ type: 'restart', uuid: record.uuid });
+  pushMe(record.uuid);
+  touchWorld();
+}
 
 function onPageMessage(socket: PageSocket, data: any): void {
   const record = state.players.get(socket.uuid);
   if (!record || typeof data?.type !== 'string') return;
   const step = STEPS[record.step];
+  if (data.type.startsWith('arcade-') && arcade.message(socket, record.name, data)) return;
   switch (data.type) {
-    case 'talk': {
-      if (data.npc === 'guide' && data.choice === 'accept' && step?.id === 'guide') advance(record);
-      if (data.npc === 'guide' && data.choice === 'restart' && state.done(record)) {
-        state.restart(record);
-        state.log('feed.again', { name: record.name });
-        game({ type: 'restart', uuid: record.uuid });
-        pushMe(record.uuid);
-        touchWorld();
-      }
+    case 'arcade-open': {
+      // A click on a game's big screen: the plugin opens the game's window for whoever clicked.
+      if (arcade.has(data.game)) game({ type: 'gui', uuid: record.uuid, page: `${data.game}.html` });
       break;
     }
-    case 'sign-open': {
-      // A screen in the world cannot open a GUI itself; the plugin does it for the player who clicked.
-      game({ type: 'gui', uuid: record.uuid, page: 'sign.html' });
+    case 'talk': {
+      if (data.choice === 'accept' && step && step.id === data.npc && ['guide', 'fixer', 'iris'].includes(step.id)) {
+        advance(record);
+      }
+      if (data.npc === 'guide' && data.choice === 'restart' && state.done(record)) restart(record);
+      break;
+    }
+    case 'restart': {
+      // From the main menu, at any point: for whoever is stuck, or wants to see it all again.
+      restart(record);
+      break;
+    }
+    case 'sign-open':
+    case 'terminal-open':
+    case 'console-open':
+    case 'iris-open':
+    case 'kiosk-open': {
+      game({ type: 'gui', uuid: record.uuid, page: SCREEN_GUIS[data.type] });
+      break;
+    }
+    case 'transmit': {
+      const text = String(data.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      if (!text || actOf(record.step) !== 'orbit' || !noteAllowed(socket, record.uuid)) return;
+      state.addNote(record.name, text, 'orbit');
+      state.log('feed.transmitted', { name: record.name });
+      send(socket, { type: 'sent' });
+      if (step?.id === 'transmit') advance(record);
+      touchWorld();
+      break;
+    }
+    case 'exchange': {
+      if (actOf(record.step) !== 'neon' || record.coins <= 0) {
+        send(socket, { type: 'error', key: record.coins <= 0 ? 'error.no-coins' : 'error.not-here' });
+        return;
+      }
+      const at = rate(Date.now());
+      const coins = record.coins;
+      const credits = Math.floor(coins * at);
+      record.coins = 0;
+      record.credits = (record.credits ?? 0) + credits;
+      state.log('feed.exchanged', { name: record.name, coins, credits });
+      send(socket, { type: 'exchanged', coins, credits, rate: at });
+      state.save();
+      pushMe(record.uuid);
+      touchWorld();
+      break;
+    }
+    case 'hack-start': {
+      if (step?.id !== 'hack') {
+        send(socket, { type: 'error', key: 'error.not-yet' });
+        return;
+      }
+      // The decryptor has to be in the player's pocket, as the game server sees it.
+      game({ type: 'check-item', uuid: record.uuid, item: 'decryptor' });
+      break;
+    }
+    case 'hack-solve': {
+      const puzzle = puzzles.get(record.uuid);
+      if (!puzzle || step?.id !== 'hack') return;
+      if (!Array.isArray(data.turns) || !connected(puzzle, data.turns)) {
+        send(socket, { type: 'error', key: 'error.hack' });
+        return;
+      }
+      puzzles.delete(record.uuid);
+      lastHack = { name: record.name, at: Date.now() };
+      send(socket, { type: 'hacked' });
+      advance(record);
       break;
     }
     case 'sign': {
       const text = String(data.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
-      if (!text) return;
-      const last = lastNote.get(record.uuid) ?? 0;
-      if (Date.now() - last < 20_000) {
-        send(socket, { type: 'error', key: 'error.note-wait' });
-        return;
-      }
-      lastNote.set(record.uuid, Date.now());
+      if (!text || !noteAllowed(socket, record.uuid)) return;
       state.addNote(record.name, text);
       state.log('feed.signed', { name: record.name });
       if (step?.id === 'board') advance(record);
@@ -176,17 +284,30 @@ function onPageMessage(socket: PageSocket, data: any): void {
     case 'buy': {
       const ware = WARES.find((w) => w.id === data.ware);
       if (!ware) return;
-      const price = state.price(ware.id);
-      if (record.coins < price) {
-        send(socket, { type: 'error', key: 'error.coins', params: { ware: ware.id, price, coins: record.coins } });
+      const act = actOf(record.step);
+      if (ware.act !== act) {
+        send(socket, { type: 'error', key: 'error.not-here' });
         return;
       }
-      record.coins -= price;
-      state.sold[ware.id] = (state.sold[ware.id] ?? 0) + 1;
-      state.log('feed.bought', { name: record.name, ware: ware.id, price });
-      game({ type: 'give', uuid: record.uuid, item: ware.item, count: ware.count });
+      const neon = ware.act === 'neon';
+      const purse = neon ? (record.credits ?? 0) : record.coins;
+      let price = state.price(ware.id);
+      // Whoever is short for the decryptor gets it for what they have: the journey must go on.
+      if (ware.id === 'decryptor' && step?.id === 'exchange' && purse > 0) price = Math.min(price, purse);
+      if (purse < price) {
+        const key = neon ? (purse === 0 && record.coins > 0 ? 'error.exchange-first' : 'error.credits') : 'error.coins';
+        send(socket, { type: 'error', key, params: { ware: ware.id, price, coins: purse } });
+        return;
+      }
+      if (neon) record.credits = purse - price;
+      else record.coins -= price;
+      if (!ware.fixed) state.sold[ware.id] = (state.sold[ware.id] ?? 0) + 1;
+      state.log(neon ? 'feed.bought.cr' : 'feed.bought', { name: record.name, ware: ware.id, price });
+      game({ type: 'give', uuid: record.uuid, item: ware.item, count: ware.count, name: ware.name ?? null });
       send(socket, { type: 'bought', ware: ware.id, price });
-      if (ware.id === 'spyglass' && step?.id === 'market') advance(record);
+      if ((ware.id === 'spyglass' && step?.id === 'market') || (ware.id === 'decryptor' && step?.id === 'exchange')) {
+        advance(record);
+      }
       else pushMe(record.uuid);
       touchWorld();
       break;
@@ -203,7 +324,8 @@ function onPageMessage(socket: PageSocket, data: any): void {
 function advance(record: PlayerRecord): void {
   const done = STEPS[record.step];
   if (!done) return;
-  record.coins += done.reward;
+  if (done.act === 'neon') record.credits = (record.credits ?? 0) + done.reward;
+  else record.coins += done.reward;
   record.step += 1;
   const next = STEPS[record.step];
   // Signing and buying are in the feed already, as they happen.
@@ -211,7 +333,12 @@ function advance(record: PlayerRecord): void {
     guide: 'feed.started',
     workshop: 'feed.showed',
     observatory: 'feed.observatory',
-    cliff: 'feed.leap',
+    rift: 'feed.rift',
+    fixer: 'feed.fixer',
+    hack: 'feed.hacked',
+    elevator: 'feed.ascended',
+    iris: 'feed.iris',
+    cryo: 'feed.home',
   };
   if (announcements[done.id]) state.log(announcements[done.id], { name: record.name });
   if (!next) {
@@ -222,7 +349,13 @@ function advance(record: PlayerRecord): void {
     game({ type: 'step', uuid: record.uuid, done: done.id, next: next.id, reward: done.reward });
   }
   state.save();
-  pushMe(record.uuid, { type: 'progress', done: done.id, reward: done.reward, finished: !next });
+  pushMe(record.uuid, {
+    type: 'progress',
+    done: done.id,
+    reward: done.reward,
+    currency: done.act === 'neon' ? 'credits' : 'coins',
+    finished: !next,
+  });
   touchWorld();
 }
 
@@ -283,16 +416,55 @@ function onGameMessage(data: any): void {
       if (record && step && step.station === data.station && (step.id === 'observatory' || step.id === 'finale')) advance(record);
       break;
     }
+    case 'travelled': {
+      // A crossing to the next world is done: the rift, the elevator or the cryo pod.
+      const record = state.players.get(data.uuid);
+      const step = record && STEPS[record.step];
+      if (record && step && step.id === data.via) advance(record);
+      break;
+    }
+    case 'item': {
+      const record = state.players.get(data.uuid);
+      if (!record || data.item !== 'decryptor') break;
+      if (!data.ok) {
+        pushMe(record.uuid, { type: 'error', key: 'error.decryptor' });
+        break;
+      }
+      const puzzle = makePuzzle();
+      puzzles.set(record.uuid, puzzle);
+      pushMe(record.uuid, {
+        type: 'puzzle',
+        width: puzzle.width,
+        height: puzzle.height,
+        tiles: puzzle.tiles,
+        entry: puzzle.entry,
+        exit: puzzle.exit,
+      });
+      break;
+    }
+    case 'set-step': {
+      // An operator moving someone along the journey, to try a part of it.
+      const record = state.players.get(data.uuid);
+      const index = STEPS.findIndex((s) => s.id === data.step);
+      if (!record || index < 0) break;
+      record.step = index;
+      record.finishedAt = undefined;
+      if (STEPS[index].act === 'neon' && index > STEPS.findIndex((s) => s.id === 'exchange')) {
+        record.coins = 0;
+        record.credits = Math.max(record.credits ?? 0, 120);
+      }
+      state.save();
+      game({ type: 'player', uuid: record.uuid, step: STEPS[index].id });
+      pushMe(record.uuid);
+      touchWorld();
+      break;
+    }
     case 'death': {
       const record = state.players.get(data.uuid);
       if (!record) break;
       record.deaths += 1;
-      const step = STEPS[record.step];
-      if (step?.id === 'cliff' && data.station === 'cliff') advance(record);
-      else {
-        state.save();
-        pushMe(record.uuid);
-      }
+      state.save();
+      pushMe(record.uuid);
       break;
     }
     case 'hand': {
@@ -330,6 +502,7 @@ http.on('upgrade', (req, socket, head) => {
       const record = state.player(owner.uuid);
       send(page, me(record));
       send(page, world());
+      arcade.opened(page);
       page.on('message', (raw) => {
         try {
           onPageMessage(page, JSON.parse(String(raw)));
@@ -337,7 +510,10 @@ http.on('upgrade', (req, socket, head) => {
           // A malformed message from a page is dropped.
         }
       });
-      page.on('close', () => pages.delete(page));
+      page.on('close', () => {
+        pages.delete(page);
+        arcade.closed(page);
+      });
     });
   } else if (url.pathname === '/game') {
     if (!secretMatches(req.headers.authorization)) {

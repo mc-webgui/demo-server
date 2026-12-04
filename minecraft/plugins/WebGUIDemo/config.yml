@@ -1,44 +1,165 @@
-# The journey through Brightwater, the plains village on seed 7777 (Paper 26.3).
+# The journey through three worlds (Paper 26.3):
 #
-# Heights are where a player's feet are on the untouched terrain: the builds go up on the first
-# start of a world, and from then on the ground under them is a roof, so nothing here is
-# measured from the world as it is now. Without a "y" a spot stands on the ground.
+#   village  Brightwater, a village on an island in the sky that the demo generates
+#   neon     the neon district, a city the demo generates, at night in the rain
+#   orbit    Halcyon, a station the demo builds in empty space
+#
+# Every spot names its world; without one it is in the village. Heights are where a player's
+# feet are. The island's level ground is at y 228 (its plan levels the ground under the square,
+# the pier, the hilltop and the rest); the district's streets are at y 64, the station's floor at 200.
 web:
   # Overridden by PUBLIC_WEB_URL, WEB_INTERNAL_URL and BRIDGE_SECRET.
   public: http://localhost:8080
   internal: ws://localhost:8080/game
   secret: ''
 
+# The skies: a fixed time of day in each world, and rain in the district.
+village: {time: 5000}
+neon: {time: 13300}
+orbit: {time: 6000}
+
 route:
-  world: world
-  spawn: {x: -524.5, y: 94, z: 136.5, yaw: 0}
+  # The end of the pier off the island's north tip, where the airship has just come in.
+  spawn: {x: 0.5, y: 228, z: -121.5, yaw: 0}
+
+  # Where a crossing puts a player, and the boxes that start one.
+  points:
+    neon-arrival: {world: neon, x: 0.5, y: 64, z: 50.5, yaw: 180}
+    orbit-arrival: {world: orbit, x: -38.5, y: 200, z: 0.5, yaw: -90}
+    # The finale starts from the gate again, after the long way home.
+    home: {x: 0.5, y: 228, z: -104.5, yaw: 0}
+    # Inside the spire's shaft, where the lift ride begins and where it ends.
+    lift-bottom: {world: neon, x: 0.5, y: 64, z: 0.5, yaw: 180, pitch: 22}
+  zones:
+    # Past the cliff at the island's east end, under the rift: a player falling through it crosses.
+    rift: {x0: 125, y0: 217, z0: 8, x1: 132, y1: 253, z1: 17}
+    lift: {world: neon, x0: -1, y0: 64, z0: -1, x1: 1, y1: 66, z1: 1}
+    gate: {world: neon, x0: -1, y0: 64, z0: 2, x1: 1, y1: 67, z1: 4}
+    cryo: {world: orbit, x0: 0, y0: 200, z0: -23, x1: 0, y1: 201, z1: -23}
 
   stations:
-    guide: {name: Gate, x: -522.5, y: 94, z: 142.5, radius: 4}
-    board: {name: Notice board, x: -545.5, y: 93, z: 192.5, radius: 5}
-    market: {name: Market, x: -554.5, y: 88, z: 196.5, radius: 4}
-    workshop: {name: Forge, x: -512.5, y: 94, z: 210.5, radius: 4}
-    observatory: {name: Observatory, x: -408.5, y: 139, z: 182.5, radius: 5}
-    cliff: {name: Cliff, x: -419.5, y: 133, z: 198.5, radius: 3}
-    finale: {name: Square, x: -545.5, y: 93, z: 190.5, radius: 6}
+    guide: {name: Gate, x: 3.5, y: 228, z: -103.5, radius: 4}
+    board: {name: Notice board, x: 0.5, y: 228, z: -18.5, radius: 5}
+    market: {name: Market, x: -7.5, y: 228, z: -20.5, radius: 4}
+    workshop: {name: Forge, x: 8.5, y: 228, z: -20.5, radius: 4}
+    observatory: {name: Observatory, x: 104.5, y: 258, z: 0.5, radius: 5}
+    rift: {name: Rift, x: 119.5, y: 250, z: 12.5, radius: 3}
+    fixer: {name: Noodle bar, world: neon, x: 5.5, y: 64, z: 38.5, radius: 3}
+    exchange: {name: Exchange, world: neon, x: -5.5, y: 64, z: 32.5, radius: 3}
+    hack: {name: Lift gate, world: neon, x: 0.5, y: 64, z: 7.5, radius: 3}
+    elevator: {name: Lift, world: neon, x: 0.5, y: 64, z: 0.5, radius: 1.2}
+    iris: {name: Hub, world: orbit, x: -4.5, y: 200, z: 0.5, radius: 4}
+    transmit: {name: Observation deck, world: orbit, x: 38.5, y: 200, z: 2.5, radius: 4}
+    cryo: {name: Cryo bay, world: orbit, x: 0.5, y: 200, z: -20.5, radius: 3}
+    # Where the arcade's games are: the HUD points at the one in a player's world once they are done.
+    games-village: {name: Trial ground, x: 30.5, y: 227, z: 8.5, radius: 5}
+    games-neon: {name: Arcade, world: neon, x: 0.5, y: 64, z: -15.5, radius: 8}
+    games-orbit: {name: Rec room, world: orbit, x: 20.5, y: 197, z: 10.5, radius: 5}
+    finale: {name: Square, x: 0.5, y: 228, z: -20.5, radius: 6}
 
   npcs:
-    guide: {name: Marlow, profession: cartographer, x: -522.5, y: 94, z: 142.5, yaw: 145, page: guide.html}
-    market: {name: Tilda, profession: farmer, x: -558.5, y: 88, z: 196.5, yaw: -90, page: market.html}
-    workshop: {name: Brann, profession: weaponsmith, x: -513.5, y: 94, z: 214.5, yaw: 180, page: smith.html}
+    guide: {name: Marlow, profession: cartographer, x: 3.5, y: 228, z: -103.5, yaw: 145, page: guide.html}
+    market: {name: Tilda, profession: farmer, x: -11.5, y: 228, z: -20.5, yaw: -90, page: market.html}
+    workshop: {name: Brann, profession: weaponsmith, x: 12.5, y: 228, z: -19.5, yaw: 90, page: smith.html}
+    # People in the district are people: a body like a player's, in a skin and clothes.
+    fixer:
+      name: Juno
+      role: fixer
+      type: mannequin
+      skin: ari
+      outfit: {chest: '#1b1026', legs: '#141018', feet: '#2a1b3d', trim: amethyst, pattern: silence}
+      world: neon
+      x: 9.5
+      y: 64
+      z: 38.5
+      yaw: 90
+      page: fixer.html
+    cook:
+      name: Kai
+      role: cook
+      type: mannequin
+      skin: kai
+      outfit: {chest: '#e8e8e8', legs: '#2b2b33', feet: '#1a1a1a'}
+      world: neon
+      x: 10.5
+      y: 64
+      z: 35.5
+      yaw: 60
 
   builds:
-    gate: {type: gate, x: -524.5, y: 94, z: 140.5, front: north}
-    board: {type: board, x: -545.5, y: 93, z: 188.5, front: south}
-    stall: {type: stall, x: -558.5, y: 88, z: 196.5, front: east}
-    forge: {type: forge, x: -512.5, y: 94, z: 214.5, front: north}
-    observatory: {type: observatory, x: -408.5, y: 139, z: 182.5}
+    # The island's village: houses, the pier and the airship, the square's benches and well, the
+    # farm, lamps along the roads, trees. It goes first, so the journey's own places stand on it.
+    island: {type: island}
+    gate: {type: gate, x: 0.5, y: 228, z: -106.5, front: north}
+    board: {type: board, x: 0.5, y: 228, z: -22.5, front: south}
+    stall: {type: stall, x: -11.5, y: 228, z: -20.5, front: east}
+    forge: {type: forge, x: 12.5, y: 228, z: -20.5, front: west}
+    # The rail is open where the path comes up from the square and where it goes on to the ledge.
+    observatory: {type: observatory, x: 104.5, y: 258, z: 0.5, gaps: [north_west, south_east]}
+    spire: {type: spire, world: neon, x: 0, y: 64, z: 0}
+    noodle-bar: {type: noodle-bar, world: neon, x: 7, y: 64, z: 38}
+    kiosk: {type: kiosk, world: neon, x: -8, y: 64, z: 32}
+    street: {type: street, world: neon, x: 0, y: 64, z: 0}
+    station: {type: station, world: orbit, x: 0, y: 200, z: 0}
+    # The arcade: a game in each world for whoever wants to play together, built on their own so
+    # a world made before them gets them on the next start.
+    yard: {type: yard, x: 30, y: 227, z: 16, front: north}
+    arcade: {type: arcade, world: neon, x: -24, y: 64, z: -16}
+    arcade-east: {type: arcade, world: neon, x: 24, y: 64, z: -16}
+    rec-room: {type: rec-room, world: orbit, x: 0, y: 200, z: 0}
+    # The district ends at the first crossing down each street off the square: an invisible wall
+    # across the street on the row given, a barricade behind it, and the tape screens in front.
+    # `front` is the way back to the square.
+    roadblock-south: {type: roadblock, world: neon, x: 0, y: 64, z: 54, front: north}
+    roadblock-north: {type: roadblock, world: neon, x: 0, y: 64, z: -55, front: south}
+    roadblock-east: {type: roadblock, world: neon, x: 54, y: 64, z: 0, front: west}
+    roadblock-west: {type: roadblock, world: neon, x: -55, y: 64, z: 0, front: east}
 
   screens:
+    # A screen with `interactive: false` is only to look at: the crosshair goes through it, so a
+    # click on an advert or a sign in the sky hits the world behind it as it would anyway.
     # Over the road into the village, with no background: the words hang under the arch.
-    welcome: {x: -524.5, y: 96.6, z: 140.5, facing: north, width: 4.6, height: 1.6, page: gate.html, resolution: 200, transparent: true}
-    # The notice board faces the square; its back, the hall of fame, faces the road from the gate.
-    board: {x: -545.5, y: 95.5, z: 189.03, facing: south, width: 5, height: 2.8, page: board.html, resolution: 200}
-    fame: {x: -545.5, y: 95.5, z: 187.97, facing: north, width: 5, height: 2.8, page: fame.html, resolution: 200}
-    map: {x: -404.6, y: 141.3, z: 182.5, facing: west, width: 4, height: 2.25, page: map.html, resolution: 200}
-    leap: {x: -419.5, y: 134.6, z: 200.5, facing: north, width: 2.4, height: 1.35, page: leap.html, resolution: 200, transparent: true}
+    welcome: {x: 0.5, y: 230.6, z: -106.5, facing: north, width: 4.6, height: 1.6, page: gate.html, resolution: 200, transparent: true, interactive: false}
+    # The notice board faces the south of the square; its back, the hall of fame, faces the road
+    # in from the gate.
+    board: {x: 0.5, y: 230.5, z: -21.97, facing: south, width: 5, height: 2.8, page: board.html, resolution: 200}
+    fame: {x: 0.5, y: 230.5, z: -23.03, facing: north, width: 5, height: 2.8, page: fame.html, resolution: 200, interactive: false}
+    map: {x: 108.4, y: 260.3, z: 0.5, facing: west, width: 4, height: 2.25, page: map.html, resolution: 200, interactive: false}
+    leap: {x: 121.5, y: 249.7, z: 12.5, facing: west, width: 2.4, height: 1.35, page: leap.html, resolution: 200, transparent: true, interactive: false}
+    # A tear in the sky past the cliff, seen from the observatory and the path down to the ledge.
+    rift: {x: 128.5, y: 251, z: 12.5, facing: west, width: 11, height: 15, page: rift.html, resolution: 48, transparent: true, interactive: false}
+
+    # The district. The square's buildings are the generator's, kept low and plain where they
+    # face it: x and z of -24 to 23 is the square, the streets run off it at x or z of -7 to 6.
+    # A game draws only its four nearest screens by default, so each stretch of the way has no
+    # more than that around it.
+    # The banner stands a little off the spire so that from the south street it is nearer than
+    # the gate panel: an arriving player has the tape behind them, and only one of the two fits.
+    banner: {world: neon, x: 0.5, y: 82, z: 5.5, facing: south, width: 6, height: 24, page: banner.html, resolution: 40, transparent: true, interactive: false}
+    gate-panel: {world: neon, x: 3.6, y: 66.2, z: 5.03, facing: south, width: 2.6, height: 2.2, page: terminal.html, resolution: 160}
+    noodle-sign: {world: neon, x: 6.45, y: 71.5, z: 38.5, facing: west, width: 2, height: 7, page: noodles.html, resolution: 64, transparent: true, interactive: false}
+    kiosk: {world: neon, x: -10.97, y: 66, z: 32.5, facing: east, width: 3.6, height: 2.6, page: kiosk.html, resolution: 160}
+    ad-west: {world: neon, x: -16, y: 76, z: -23.97, facing: south, width: 14, height: 8, page: 'ad.html?slot=west', resolution: 64, interactive: false}
+    ad-east: {world: neon, x: 16, y: 73.375, z: -23.97, facing: south, width: 12, height: 6.75, page: 'ad.html?slot=east', resolution: 64, interactive: false}
+    # Tape across each street the district keeps shut, just in front of the roadblock's wall.
+    tape-south: {world: neon, x: 0, y: 66.25, z: 53.98, facing: north, width: 14, height: 4.5, page: tape.html, resolution: 64, transparent: true, interactive: false}
+    tape-north: {world: neon, x: 0, y: 66.25, z: -53.98, facing: south, width: 14, height: 4.5, page: tape.html, resolution: 64, transparent: true, interactive: false}
+    tape-east: {world: neon, x: 53.98, y: 66.25, z: 0, facing: west, width: 14, height: 4.5, page: tape.html, resolution: 64, transparent: true, interactive: false}
+    tape-west: {world: neon, x: -53.98, y: 66.25, z: 0, facing: east, width: 14, height: 4.5, page: tape.html, resolution: 64, transparent: true, interactive: false}
+
+    # The station.
+    welcome-aboard: {world: orbit, x: -31.03, y: 205, z: 0.5, facing: west, width: 6, height: 1.5, page: aboard.html, resolution: 120, transparent: true, interactive: false}
+    iris: {world: orbit, x: 0.5, y: 203.3, z: 0.5, facing: west, width: 3.2, height: 4.2, page: iris-holo.html, resolution: 120, transparent: true}
+    crew: {world: orbit, x: -4.5, y: 202.5, z: -6.97, facing: south, width: 3.4, height: 2, page: crew.html, resolution: 140, interactive: false}
+    cryo-sign: {world: orbit, x: 0.5, y: 203.5, z: -13.97, facing: south, width: 4, height: 1, page: cryo.html, resolution: 140, transparent: true, interactive: false}
+    console: {world: orbit, x: 38.5, y: 201.9, z: 4.97, facing: north, width: 3.2, height: 1.8, page: console.html, resolution: 200}
+    # The planet below the deck, whole: as large as a screen goes. It leans back to face the deck,
+    # which looks down on it, so the globe looks round from there rather than squashed.
+    planet: {world: orbit, x: 35.2, y: 186, z: 23.8, facing: north, tilt: 34, width: 64, height: 64, page: planet.html, resolution: 16, transparent: true, interactive: false}
+
+    # The arcade's big screens, one in each world: the match for anyone passing, and a click opens
+    # the game's window to play.
+    sheep: {x: 30.5, y: 230.53, z: 15.97, facing: north, width: 9, height: 5.0625, page: sheep-screen.html, resolution: 96}
+    hockey: {world: neon, x: -23.97, y: 67.25, z: -16, facing: east, width: 8, height: 4.5, page: hockey-screen.html, resolution: 96}
+    race: {world: neon, x: 23.97, y: 67.25, z: -16, facing: west, width: 8, height: 4.5, page: race-screen.html, resolution: 96}
+    trails: {world: orbit, x: 20, y: 200.25, z: 15.97, facing: north, width: 8, height: 4.5, page: trails-screen.html, resolution: 96}

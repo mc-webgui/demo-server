@@ -1,5 +1,6 @@
 package space.webgui.demo;
 
+import org.bukkit.DyeColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -11,10 +12,11 @@ import org.bukkit.block.data.Lightable;
 import org.bukkit.block.data.type.Slab;
 import org.bukkit.block.data.type.Stairs;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Sheep;
 
 /**
- * The few things the journey adds to the village, built in code so the world itself does not
- * have to ship with the demo: a fresh world from the same seed gets them on first start.
+ * The journey's places in the three worlds, built in code so the worlds themselves do not have to
+ * ship with the demo: a fresh world gets them on its first start.
  *
  * <p>Every build is laid out around a base block on the ground, facing the way a visitor looks
  * at it from: {@code front} is the direction of the visitor, {@code right} their right hand.
@@ -25,10 +27,16 @@ import org.bukkit.configuration.ConfigurationSection;
  */
 final class Builder {
 
+    private final Worlds worlds;
     private final World world;
+    private final String name;
+    private final java.util.logging.Logger log;
 
-    Builder(World world) {
+    Builder(Worlds worlds, World world, String name, java.util.logging.Logger log) {
+        this.worlds = worlds;
         this.world = world;
+        this.name = name;
+        this.log = log;
     }
 
     /** Builds the ones not in {@code done}, and returns their ids. */
@@ -38,19 +46,29 @@ final class Builder {
             return fresh;
         }
         for (String id : builds.getKeys(false)) {
-            if (done.contains(id)) {
+            ConfigurationSection c = builds.getConfigurationSection(id);
+            if (done.contains(id) || !name.equals(c.getString("world", Worlds.VILLAGE))) {
                 continue;
             }
             fresh.add(id);
-            ConfigurationSection c = builds.getConfigurationSection(id);
-            Location base = Route.location(world, c);
+            Location base = Route.location(worlds, c);
             BlockFace front = BlockFace.valueOf(c.getString("front", "NORTH").toUpperCase());
             switch (c.getString("type", "")) {
                 case "board" -> board(base, front);
                 case "stall" -> stall(base, front);
                 case "forge" -> forge(base, front);
-                case "observatory" -> observatory(base);
+                case "island" -> new IslandBuilds(world, log).build();
+                case "observatory" -> observatory(base, c.getStringList("gaps"));
                 case "gate" -> gate(base, front);
+                case "spire" -> new NeonBuilds(world).spire(base);
+                case "noodle-bar" -> new NeonBuilds(world).noodleBar(base);
+                case "kiosk" -> new NeonBuilds(world).kiosk(base);
+                case "street" -> new NeonBuilds(world).street(base);
+                case "station" -> new OrbitBuilds(world).station(base);
+                case "yard" -> yard(base, front);
+                case "arcade" -> new NeonBuilds(world).arcade(base);
+                case "rec-room" -> new OrbitBuilds(world).recRoom(base);
+                case "roadblock" -> new NeonBuilds(world).roadblock(base, front);
                 default -> {
                 }
             }
@@ -222,6 +240,83 @@ final class Builder {
         set(at(base, front, -2, 0, 0), facing(Material.CHEST, front));
     }
 
+    /**
+     * The trial ground by the forge, where the village plays the arcade's sheepdog game: a wooden
+     * wall with a roof, the game's big screen on it facing {@code front}, benches before it, hay
+     * and a little fold with real sheep in the players' colours. The base is the foot of the
+     * wall's middle; the screen covers the nine blocks either side of it up to five above.
+     */
+    private void yard(Location base, BlockFace front) {
+        // Level ground for the whole of it, the slope made up with earth.
+        clearAbove(base, front, -6, 6, -2, 13, 10);
+        for (int r = -6; r <= 6; r++) {
+            for (int f = -2; f <= 13; f++) {
+                Block ground = at(base, front, r, -1, f);
+                set(ground, Math.abs(r) <= 1 && f >= 1 ? Material.DIRT_PATH : Material.GRASS_BLOCK);
+                foundation(ground, Material.DIRT);
+            }
+        }
+        // The wall: posts of dark oak, spruce boards between them, a beam on top.
+        for (int up = 0; up <= 7; up++) {
+            set(at(base, front, -5, up, 0), Material.DARK_OAK_LOG);
+            set(at(base, front, 5, up, 0), Material.DARK_OAK_LOG);
+        }
+        for (int r = -4; r <= 4; r++) {
+            for (int up = 0; up <= 6; up++) {
+                set(at(base, front, r, up, 0), Material.SPRUCE_PLANKS);
+            }
+            set(at(base, front, r, 7, 0), Material.DARK_OAK_PLANKS);
+        }
+        // A pitched little roof over it, reaching out over the screen.
+        for (int r = -6; r <= 6; r++) {
+            set(at(base, front, r, 8, 1), stairs(Material.SPRUCE_STAIRS, front.getOppositeFace(), Stairs.Shape.STRAIGHT));
+            set(at(base, front, r, 8, 0), Material.SPRUCE_PLANKS);
+            set(at(base, front, r, 8, -1), stairs(Material.SPRUCE_STAIRS, front, Stairs.Shape.STRAIGHT));
+            set(at(base, front, r, 9, 0), slab(Material.SPRUCE_SLAB, Slab.Type.BOTTOM));
+        }
+        for (int r : new int[] {-3, 3}) {
+            set(at(base, front, r, 7, 1), lantern(true));
+        }
+        // Wool along the foot of the wall in the four players' colours.
+        Material[] wool = {Material.RED_WOOL, Material.BLUE_WOOL, Material.YELLOW_WOOL, Material.LIME_WOOL};
+        for (int r = -4; r <= 4; r++) {
+            set(at(base, front, r, 0, 1), wool[Math.floorMod(r, 4)]);
+        }
+        // Hay either side, and benches in two rows for whoever is waiting or watching.
+        for (int r : new int[] {-6, 6}) {
+            set(at(base, front, r, 0, 1), Material.HAY_BLOCK);
+            set(at(base, front, r, 0, 2), Material.HAY_BLOCK);
+            set(at(base, front, r, 1, 1), Material.HAY_BLOCK);
+        }
+        for (int f : new int[] {5, 7}) {
+            for (int r = -4; r <= 4; r++) {
+                if (Math.abs(r) <= 1) {
+                    continue;
+                }
+                // The back of the bench away from the screen, so whoever sits on it faces it.
+                set(at(base, front, r, 0, f), stairs(Material.SPRUCE_STAIRS, front, Stairs.Shape.STRAIGHT));
+            }
+        }
+        // The fold: a fence round a patch of grass on the far side, with three sheep in it.
+        for (int r = 3; r <= 6; r++) {
+            for (int f = 9; f <= 13; f++) {
+                if (r == 3 || r == 6 || f == 9 || f == 13) {
+                    set(at(base, front, r, 0, f), Material.OAK_FENCE);
+                }
+            }
+        }
+        set(at(base, front, 3, 1, 9), lantern(false));
+        DyeColor[] colours = {DyeColor.RED, DyeColor.BLUE, DyeColor.YELLOW};
+        for (int i = 0; i < colours.length; i++) {
+            Location at = at(base, front, 4 + i % 2, 0, 10 + i).getLocation().add(0.5, 0, 0.5);
+            DyeColor colour = colours[i];
+            world.spawn(at, Sheep.class, sheep -> {
+                sheep.setColor(colour);
+                sheep.setPersistent(true);
+            });
+        }
+    }
+
     /** An arch over the road: two stone posts with lanterns and a beam the welcome hangs under. */
     private void gate(Location base, BlockFace front) {
         for (int r : new int[] {-3, 3}) {
@@ -237,8 +332,11 @@ final class Builder {
         }
     }
 
-    /** A round stone platform on the peak with a rail, lamps and a brass telescope. */
-    private void observatory(Location base) {
+    /**
+     * A round stone platform on the peak with a rail, lamps and a brass telescope. The rail is open
+     * towards each of {@code gaps} (north_west and the like), where a path comes up.
+     */
+    private void observatory(Location base, java.util.List<String> gaps) {
         int radius = 4;
         for (int dx = -radius - 1; dx <= radius + 1; dx++) {
             for (int dz = -radius - 1; dz <= radius + 1; dz++) {
@@ -252,7 +350,7 @@ final class Builder {
                 for (int up = 0; up < 5; up++) {
                     set(floor.getRelative(0, 1 + up, 0), Material.AIR);
                 }
-                if (d > radius - 0.5) {
+                if (d > radius - 0.5 && !open(dx, dz, gaps)) {
                     set(floor.getRelative(BlockFace.UP), Material.STONE_BRICK_WALL);
                 }
             }
@@ -267,6 +365,19 @@ final class Builder {
         for (int[] c : new int[][] {{radius, 0}, {-radius, 0}, {0, radius}, {0, -radius}}) {
             set(centre.getRelative(c[0], 1, c[1]), lantern(false));
         }
+    }
+
+    /** Whether a spot on a round rail is in one of its openings, a little either side of a direction. */
+    private static boolean open(int dx, int dz, java.util.List<String> gaps) {
+        for (String gap : gaps) {
+            BlockFace face = BlockFace.valueOf(gap.toUpperCase());
+            double want = Math.atan2(face.getModZ(), face.getModX());
+            double off = Math.abs(Math.IEEEremainder(Math.atan2(dz, dx) - want, 2 * Math.PI));
+            if (off < Math.toRadians(24)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private BlockData slab(Material material, Slab.Type type) {

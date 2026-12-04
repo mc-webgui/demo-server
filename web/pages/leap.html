@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <title>The leap</title>
   <style>
-    /* A transparent screen: no background at all, only the words float over the edge. */
+    /* A transparent screen: no background at all, only the words float over the edge. Hard shadows
+       only: a soft one would show as a halo of the sky behind. */
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
     body { font-family: Minecraft, 'Segoe UI', sans-serif; color: #fff; }
     .leap { width: 480px; height: 270px; transform-origin: 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-    .title { font-size: 44px; color: #ffd27a; text-shadow: 0 0 18px rgba(255, 180, 60, .8), 3px 3px 0 #3b2512; }
-    .sub { font-size: 18px; margin-top: 10px; text-shadow: 2px 2px 0 #000, 0 0 10px #000; max-width: 420px; }
+    .title { font-size: 44px; color: #ffd27a; text-shadow: 3px 3px 0 #3b2512; }
+    .sub { font-size: 18px; margin-top: 10px; text-shadow: 2px 2px 0 #000; max-width: 420px; }
     .arrow { margin-top: 14px; width: 0; height: 0; border-left: 22px solid transparent; border-right: 22px solid transparent; border-top: 28px solid #ffd27a;
-      filter: drop-shadow(0 0 10px rgba(255, 180, 60, .9)); animation: drop 1.1s ease-in infinite; }
+      filter: drop-shadow(2px 2px 0 #3b2512); animation: drop 1.1s ease-in infinite; }
     .calm .title { color: #fff; text-shadow: 2px 2px 0 #000; font-size: 32px; }
     .calm .arrow { display: none; }
     @keyframes drop { 0% { transform: translateY(-6px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(26px); opacity: 0; } }

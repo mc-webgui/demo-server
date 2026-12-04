@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Neon Exchange</title>
+</head>
+<body class="neon">
+  <main class="x scan" id="x" hidden>
+    <header>
+      <div class="brand">
+        <span class="logo">¤</span>
+        <div>
+          <div class="title glow-pink" id="title"></div>
+          <div class="sub" id="sub"></div>
+        </div>
+      </div>
+      <div class="live"><i></i><span id="live"></span></div>
+      <button class="close" id="close" aria-label="Close">✕</button>
+    </header>
+    <section class="top">
+      <div class="market">
+        <div class="label" id="rate-label"></div>
+        <div class="rate">
+          <span class="per" id="per"></span>
+          <span class="big glow-cyan" id="rate"></span>
+          <span class="unit" id="unit"></span>
+          <span class="delta" id="delta"></span>
+        </div>
+        <canvas id="chart"></canvas>
+        <div class="axis"><span>−4:00</span><span id="now"></span></div>
+      </div>
+      <div class="wallet">
+        <div class="label" id="wallet-label"></div>
+        <div class="money"><img class="icon16" id="coin-icon" alt=""><span class="k" id="coins-label"></span><span class="v" id="coins"></span></div>
+        <div class="money"><span class="chip">¤</span><span class="k" id="credits-label"></span><span class="v glow-cyan" id="credits"></span></div>
+        <button class="go" id="go"><span id="go-text"></span></button>
+        <div class="get" id="get"></div>
+      </div>
+    </section>
+    <div class="hint" id="hint" hidden></div>
+    <section class="shop">
+      <div class="label" id="shop-label"></div>
+      <div class="wares" id="wares"></div>
+    </section>
+    <footer><span class="status" id="status"></span></footer>
+  </main>
+  <script type="module" src="./src/exchange.ts"></script>
+</body>
+</html>

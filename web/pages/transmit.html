@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Message home</title>
+  <link rel="stylesheet" href="./src/orbit.css">
+  <style>
+    body { display: flex; align-items: center; justify-content: center; background: rgba(1, 6, 12, .62); }
+    .win { flex: none; width: 960px; height: 540px; display: flex; align-items: center; justify-content: center; transform-origin: 50% 50%; }
+    .card {
+      position: relative; width: 600px; padding: 26px 30px 24px;
+      background: linear-gradient(160deg, rgba(14, 40, 62, .9), rgba(4, 14, 24, .92));
+      border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 20px 70px rgba(0, 0, 0, .55), 0 0 40px rgba(98, 230, 255, .08);
+      animation: o-rise .4s both;
+    }
+    .corner { position: absolute; width: 16px; height: 16px; border: 2px solid var(--cyan); filter: drop-shadow(0 0 4px var(--cyan)); }
+    .corner.tl { left: -1px; top: -1px; border-right: 0; border-bottom: 0; }
+    .corner.br { right: -1px; bottom: -1px; border-left: 0; border-top: 0; }
+    header { display: flex; justify-content: space-between; align-items: flex-end; }
+    h1 { margin: 4px 0 0; font-size: 28px; font-weight: 300; }
+    .route { position: relative; width: 540px; height: 110px; margin: 14px 0 8px; }
+    .route svg { position: absolute; inset: 0; overflow: hidden; }
+    .signal {
+      position: absolute; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
+      background: #fff; box-shadow: 0 0 10px 3px var(--cyan), 0 0 30px 8px rgba(98, 230, 255, .5);
+      offset-path: path('M270 16 C 330 30, 380 60, 392 101'); offset-distance: 0%; opacity: 0;
+    }
+    .sending .signal { animation: travel 1.1s cubic-bezier(.5, 0, .3, 1) infinite; }
+    .sent .signal { opacity: 0; }
+    .sent .landing { animation: land 1s ease-out both; }
+    @keyframes travel { 0% { offset-distance: 0%; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
+    @keyframes land { 0% { r: 3; opacity: 1; } 100% { r: 26; opacity: 0; } }
+    .to { font-size: 13px; color: var(--ice-dim); line-height: 1.5; }
+    .field { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 0 14px; height: 46px; border: 1px solid var(--cyan-soft); border-radius: 3px; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 18px rgba(98, 230, 255, .06); }
+    .field:focus-within { border-color: var(--cyan); box-shadow: inset 0 0 18px rgba(98, 230, 255, .12), 0 0 14px rgba(98, 230, 255, .2); }
+    input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: none; color: var(--ice); font: 400 17px Manrope, sans-serif; }
+    input::placeholder { color: var(--ice-faint); }
+    .left { font-size: 12px; color: var(--ice-faint); }
+    .row { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; min-height: 36px; }
+    .error { font-size: 13px; color: var(--red); }
+    .state { font-size: 15px; color: var(--cyan); display: flex; gap: 8px; align-items: center; }
+    .buttons { display: flex; gap: 10px; }
+    .btn { height: 36px; padding: 0 18px; border-radius: 3px; border: 1px solid rgba(170, 225, 255, .25); font-size: 14px; transition: background .15s; }
+    .btn:hover { background: rgba(170, 225, 255, .1); }
+    .btn.primary { border-color: var(--cyan); background: rgba(98, 230, 255, .16); font-weight: 600; box-shadow: 0 0 14px rgba(98, 230, 255, .2); }
+    .btn.primary:hover { background: rgba(98, 230, 255, .3); }
+    .btn:disabled { opacity: .4; cursor: default; background: none; box-shadow: none; }
+  </style>
+</head>
+<body class="orbit">
+  <main class="win" id="win">
+    <div class="card" id="card">
+      <div class="corner tl"></div><div class="corner br"></div>
+      <header>
+        <div>
+          <div class="label" id="uplink"></div>
+          <h1 id="title"></h1>
+        </div>
+        <span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span>
+      </header>
+      <div class="route">
+        <svg viewBox="0 0 540 110">
+          <defs>
+            <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#3a8fd0"/>
+              <stop offset=".03" stop-color="#174a78"/>
+              <stop offset=".2" stop-color="#081d33"/>
+            </linearGradient>
+            <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+          </defs>
+          <ellipse cx="270" cy="660" rx="700" ry="566" fill="none" stroke="#62e6ff" stroke-opacity=".55" stroke-width="5" filter="url(#soft)"/>
+          <ellipse cx="270" cy="660" rx="700" ry="566" fill="url(#sea)"/>
+          <path d="M270 16 C 330 30, 380 60, 392 101" fill="none" stroke="rgba(98,230,255,.45)" stroke-width="1.2" stroke-dasharray="3 5"/>
+          <g transform="translate(270 16)">
+            <rect x="-5" y="-5" width="10" height="10" transform="rotate(45)" fill="none" stroke="#eaf7ff" stroke-width="1.5"/>
+            <line x1="-22" y1="0" x2="-8" y2="0" stroke="#62e6ff" stroke-width="2"/>
+            <line x1="8" y1="0" x2="22" y2="0" stroke="#62e6ff" stroke-width="2"/>
+          </g>
+          <circle class="landing" cx="392" cy="101" r="3" fill="none" stroke="#ffc46b" stroke-width="1.5"/>
+          <circle cx="392" cy="101" r="2.5" fill="#ffc46b"/>
+          <text x="402" y="90" fill="rgba(234,247,255,.75)" font-family="JetBrains Mono, monospace" font-size="11" id="dest"></text>
+        </svg>
+        <div class="signal"></div>
+      </div>
+      <div class="to" id="to"></div>
+      <label class="field">
+        <input id="text" maxlength="80" autocomplete="off">
+        <span class="left mono" id="left">80</span>
+      </label>
+      <div class="row">
+        <span class="error" id="error"></span>
+        <span class="state" id="state" hidden><span class="dot pulse"></span><span id="state-text"></span></span>
+        <span class="buttons">
+          <button class="btn" id="cancel"></button>
+          <button class="btn primary" id="send" disabled></button>
+        </span>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="./src/transmit.ts"></script>
+</body>
+</html>

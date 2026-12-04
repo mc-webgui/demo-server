@@ -4,3 +4,11 @@ main: space.webgui.demo.DemoPlugin
 api-version: '26.3'
 depend: [WebGUI]
 description: The WebGUI demo server's journey.
+commands:
+  demo:
+    description: Moves an operator about the journey, for trying it out.
+    permission: webgui.demo.admin
+    usage: /demo goto <step> [player]
+permissions:
+  webgui.demo.admin:
+    default: op

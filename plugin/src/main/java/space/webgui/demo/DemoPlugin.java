@@ -2,24 +2,42 @@ package space.webgui.demo;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import io.papermc.paper.datacomponent.item.ResolvableProfile;
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
+import org.bukkit.Registry;
 import java.net.URI;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import land.webgui.paper.WebGUI;
 import land.webgui.protocol.Screens;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Color;
 import org.bukkit.FireworkEffect;
 import org.bukkit.GameMode;
-import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.command.Command;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.damage.DamageType;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.AbstractVillager;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Firework;
+import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
 import org.bukkit.event.EventHandler;
@@ -34,34 +52,52 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerLocaleChangeEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ArmorMeta;
 import org.bukkit.inventory.meta.FireworkMeta;
-import org.bukkit.NamespacedKey;
+import org.bukkit.inventory.meta.LeatherArmorMeta;
+import org.bukkit.inventory.meta.trim.ArmorTrim;
+import org.bukkit.inventory.meta.trim.TrimMaterial;
+import org.bukkit.inventory.meta.trim.TrimPattern;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.profile.PlayerTextures;
+import org.bukkit.util.Vector;
 
 /**
- * The demo server's game side. It puts the journey into the world (people, screens) and keeps
- * the web backend told what players do; the backend decides what that means and tells it back
- * what to do: give an item, open a page, show a toast.
+ * The demo server's game side. It puts the journey into the three worlds (people, screens,
+ * buildings), runs the crossings between them, and keeps the web backend told what players do;
+ * the backend decides what that means and tells it back what to do: give an item, open a page,
+ * show a toast.
  */
 public final class DemoPlugin extends JavaPlugin implements Listener {
 
-    /** How long after leaving a station a death still counts as happening there: a fall takes a while. */
-    private static final long STATION_MEMORY_MILLIS = 15_000;
+    /** The steps on which a player is somewhere other than the village. */
+    private static final Set<String> NEON_STEPS = Set.of("fixer", "exchange", "hack", "elevator");
+    private static final Set<String> ORBIT_STEPS = Set.of("iris", "transmit", "cryo");
+    /** The village's stops in order: a player who falls starts again from the last one they reached. */
+    private static final List<String> VILLAGE_STEPS = List.of("guide", "board", "market", "workshop", "observatory", "rift");
+    /** Below this, a player who has fallen off the island is gone. */
+    private static final double VOID = 150;
 
     private Route route;
+    private Worlds worlds;
     private Bridge bridge;
+    private Transitions transitions;
     private String publicUrl;
     private NamespacedKey npcKey;
-    private final Map<UUID, java.util.Set<String>> inStation = new HashMap<>();
-    private final Map<UUID, String> lastStation = new HashMap<>();
-    private final Map<UUID, Long> lastStationAt = new HashMap<>();
+    private NamespacedKey itemKey;
+    private final Map<UUID, Set<String>> inStation = new HashMap<>();
+    /** The step each online player is on, as the backend last said: "done" once they finished. */
+    private final Map<UUID, String> steps = new HashMap<>();
+    private final Map<UUID, Long> turnedAway = new HashMap<>();
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         npcKey = new NamespacedKey(this, "npc");
+        itemKey = new NamespacedKey(this, "item");
         publicUrl = trimSlash(setting("PUBLIC_WEB_URL", "web.public", "http://localhost:8080"));
         String internal = setting("WEB_INTERNAL_URL", "web.internal", "ws://localhost:8080/game");
         String secret = setting("BRIDGE_SECRET", "web.secret", "");
@@ -69,20 +105,39 @@ public final class DemoPlugin extends JavaPlugin implements Listener {
             getLogger().severe("BRIDGE_SECRET is not set; the demo cannot talk to the web backend");
         }
 
-        route = Route.load(getConfig().getConfigurationSection("route"));
-        setUpWorld();
+        worlds = Worlds.create(getLogger());
+        Worlds.rules(worlds.village, getConfig().getLong("village.time", 5000), false);
+        Worlds.rules(worlds.neon, getConfig().getLong("neon.time", 13300), true);
+        Worlds.rules(worlds.orbit, getConfig().getLong("orbit.time", 6000), false);
+        // No world border anywhere: the island's edge is the only limit. An older version of the demo
+        // kept one round its valley in the server's own world, which the other worlds go by.
+        for (World world : getServer().getWorlds()) {
+            world.getWorldBorder().reset();
+        }
+        route = Route.load(getConfig().getConfigurationSection("route"), worlds);
+        transitions = new Transitions(this, route, (player, via) -> {
+            JsonObject done = message("travelled", player);
+            done.addProperty("via", via);
+            bridge.send(done);
+        });
+        setUpWorlds();
         getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(new HandsOff(), this);
 
         bridge = new Bridge(this, URI.create(internal), secret, this::onBackend, this::onConnected);
         bridge.connect();
 
         getServer().getGlobalRegionScheduler().runAtFixedRate(this, task -> tick(), 20, 10);
+        getServer().getGlobalRegionScheduler().runAtFixedRate(this, task -> zones(), 20, 2);
     }
 
     @Override
     public void onDisable() {
         if (bridge != null) {
             bridge.close();
+        }
+        if (transitions != null) {
+            transitions.stopAll();
         }
         removeNpcs();
     }
@@ -100,64 +155,27 @@ public final class DemoPlugin extends JavaPlugin implements Listener {
         return publicUrl + "/" + name;
     }
 
-    // --- The world ------------------------------------------------------------------------------
+    // --- The worlds -------------------------------------------------------------------------------
 
-    private void setUpWorld() {
-        var world = route.world();
-        world.setSpawnLocation(route.spawn());
-        world.setGameRule(GameRules.SPAWN_MOBS, false);
-        world.setGameRule(GameRules.SPAWN_PHANTOMS, false);
-        world.setGameRule(GameRules.KEEP_INVENTORY, true);
-        world.setGameRule(GameRules.SHOW_ADVANCEMENT_MESSAGES, false);
-        world.setGameRule(GameRules.MOB_GRIEFING, false);
-        world.setGameRule(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, 0);
-        world.setGameRule(GameRules.IMMEDIATE_RESPAWN, false);
-        world.setGameRule(GameRules.RESPAWN_RADIUS, 0);
-        // The village is shown, not survived in: always the same bright, dry day.
-        world.setGameRule(GameRules.ADVANCE_TIME, false);
-        world.setGameRule(GameRules.ADVANCE_WEATHER, false);
-        world.setTime(getConfig().getLong("route.time", 5000));
-        world.setStorm(false);
-        world.setThundering(false);
+    private void setUpWorlds() {
+        worlds.village.setSpawnLocation(route.spawn());
+        worlds.neon.setSpawnLocation(route.point("neon-arrival"));
+        worlds.orbit.setSpawnLocation(route.point("orbit-arrival"));
 
-        // Each build goes up once per world; a file in the world folder lists the ones that did.
-        java.nio.file.Path built = world.getWorldFolder().toPath().resolve("webgui-demo-built.txt");
-        try {
-            java.util.Set<String> done = java.nio.file.Files.exists(built)
-                    ? new java.util.HashSet<>(java.nio.file.Files.readAllLines(built))
-                    : new java.util.HashSet<>();
-            java.util.List<String> fresh = new Builder(world).buildAll(
-                    getConfig().getConfigurationSection("route.builds"), done);
-            if (!fresh.isEmpty()) {
-                done.addAll(fresh);
-                java.nio.file.Files.write(built, done);
-                getLogger().info("Built " + String.join(", ", fresh) + " into the world");
-            }
-        } catch (java.io.IOException e) {
-            getLogger().warning("Cannot keep track of the builds: " + e.getMessage());
+        // Each build goes up once per world; a file in the world's folder lists the ones that did.
+        for (World world : List.of(worlds.village, worlds.neon, worlds.orbit)) {
+            build(world);
         }
 
         removeNpcs();
         for (Route.Npc npc : route.npcs()) {
             Location at = npc.at();
             at.getChunk().setForceLoaded(true);
-            Villager villager = world.spawn(at, Villager.class, v -> {
-                v.setAI(false);
-                v.setInvulnerable(true);
-                v.setSilent(true);
-                v.setPersistent(false);
-                v.setCollidable(false);
-                v.customName(Component.text(npc.name()));
-                v.setCustomNameVisible(true);
-                v.getPersistentDataContainer().set(npcKey, PersistentDataType.STRING, npc.id());
-                var profession = org.bukkit.Registry.VILLAGER_PROFESSION.get(
-                        NamespacedKey.minecraft(npc.profession()));
-                if (profession != null) {
-                    v.setProfession(profession);
-                    v.setVillagerLevel(5);
-                }
-            });
-            WebGUI.bindEntity(villager, page(npc.page()), true);
+            Entity entity = "mannequin".equals(npc.type()) ? mannequin(npc) : villager(npc);
+            entity.getPersistentDataContainer().set(npcKey, PersistentDataType.STRING, npc.id());
+            if (npc.page() != null) {
+                WebGUI.bindEntity(entity, page(npc.page()), true);
+            }
         }
 
         for (Screens.Screen old : WebGUI.screens()) {
@@ -167,18 +185,116 @@ public final class DemoPlugin extends JavaPlugin implements Listener {
             float[] facing = Screens.facing(spot.facing());
             Location c = spot.centre();
             WebGUI.putScreen(new Screens.Screen(spot.id(), c.getWorld().getKey().toString(), c.getX(), c.getY(), c.getZ(),
-                    facing[0], facing[1], spot.width(), spot.height(), page(spot.page()), spot.resolution(),
-                    spot.transparent()));
+                    facing[0], facing[1] - (float) spot.tilt(), spot.width(), spot.height(), page(spot.page()), spot.resolution(),
+                    spot.transparent(), spot.interactive()));
         }
     }
 
+    private void build(World world) {
+        String name = worlds.nameOf(world);
+        java.nio.file.Path built = world.getWorldFolder().toPath().resolve("webgui-demo-built.txt");
+        try {
+            Set<String> done = java.nio.file.Files.exists(built)
+                    ? new HashSet<>(java.nio.file.Files.readAllLines(built))
+                    : new HashSet<>();
+            List<String> fresh = new Builder(worlds, world, name, getLogger()).buildAll(
+                    getConfig().getConfigurationSection("route.builds"), done);
+            if (!fresh.isEmpty()) {
+                done.addAll(fresh);
+                java.nio.file.Files.write(built, done);
+                getLogger().info("Built " + String.join(", ", fresh) + " into the " + name);
+            }
+        } catch (java.io.IOException e) {
+            getLogger().warning("Cannot keep track of the builds in the " + name + ": " + e.getMessage());
+        }
+    }
+
+    private Villager villager(Route.Npc npc) {
+        return npc.at().getWorld().spawn(npc.at(), Villager.class, v -> {
+            v.setAI(false);
+            v.setInvulnerable(true);
+            v.setSilent(true);
+            v.setPersistent(false);
+            v.setCollidable(false);
+            v.customName(Component.text(npc.name()));
+            v.setCustomNameVisible(true);
+            var profession = Registry.VILLAGER_PROFESSION.get(NamespacedKey.minecraft(npc.profession()));
+            if (profession != null) {
+                v.setProfession(profession);
+                v.setVillagerLevel(5);
+            }
+        });
+    }
+
+    /** A body like a player's, in one of the game's own skins and the clothes the config gives it. */
+    private Mannequin mannequin(Route.Npc npc) {
+        return npc.at().getWorld().spawn(npc.at(), Mannequin.class, m -> {
+            m.setImmovable(true);
+            m.setInvulnerable(true);
+            m.setSilent(true);
+            m.setPersistent(false);
+            m.setCollidable(false);
+            m.customName(Component.text(npc.name()));
+            m.setCustomNameVisible(true);
+            m.setDescription(npc.role().isEmpty() ? null : Component.text(npc.role(), NamedTextColor.GRAY));
+            boolean slim = List.of("alex", "ari", "efe", "makena", "noor", "sunny", "zuri").contains(npc.skin());
+            String path = "entity/player/" + (slim ? "slim/" : "wide/") + npc.skin();
+            m.setProfile(ResolvableProfile.resolvableProfile()
+                    .skinPatch(s -> s.body(Key.key("minecraft", path))
+                            .model(slim ? PlayerTextures.SkinModel.SLIM : PlayerTextures.SkinModel.CLASSIC))
+                    .build());
+            Map<String, String> outfit = npc.outfit();
+            for (String part : List.of("head", "chest", "legs", "feet")) {
+                String colour = outfit.get(part);
+                if (colour != null) {
+                    m.getEquipment().setItem(slot(part), leather(part, colour, outfit.get("trim"), outfit.get("pattern")));
+                }
+            }
+            m.setRotation(npc.at().getYaw(), 0);
+        });
+    }
+
+    private static EquipmentSlot slot(String part) {
+        return switch (part) {
+            case "head" -> EquipmentSlot.HEAD;
+            case "legs" -> EquipmentSlot.LEGS;
+            case "feet" -> EquipmentSlot.FEET;
+            default -> EquipmentSlot.CHEST;
+        };
+    }
+
+    private static ItemStack leather(String part, String colour, String trim, String pattern) {
+        Material material = switch (part) {
+            case "head" -> Material.LEATHER_HELMET;
+            case "legs" -> Material.LEATHER_LEGGINGS;
+            case "feet" -> Material.LEATHER_BOOTS;
+            default -> Material.LEATHER_CHESTPLATE;
+        };
+        ItemStack item = new ItemStack(material);
+        item.editMeta(meta -> {
+            if (meta instanceof LeatherArmorMeta leather) {
+                leather.setColor(Color.fromRGB(Integer.parseInt(colour.replace("#", ""), 16)));
+            }
+            if (trim != null && pattern != null && meta instanceof ArmorMeta armor) {
+                TrimMaterial m = RegistryAccess.registryAccess().getRegistry(RegistryKey.TRIM_MATERIAL).get(NamespacedKey.minecraft(trim));
+                TrimPattern p = RegistryAccess.registryAccess().getRegistry(RegistryKey.TRIM_PATTERN).get(NamespacedKey.minecraft(pattern));
+                if (m != null && p != null) {
+                    armor.setTrim(new ArmorTrim(m, p));
+                }
+            }
+        });
+        return item;
+    }
+
     private void removeNpcs() {
-        if (route == null) {
+        if (worlds == null) {
             return;
         }
-        for (Entity entity : route.world().getEntities()) {
-            if (entity.getPersistentDataContainer().has(npcKey)) {
-                entity.remove();
+        for (World world : List.of(worlds.village, worlds.neon, worlds.orbit)) {
+            for (Entity entity : world.getEntities()) {
+                if (entity.getPersistentDataContainer().has(npcKey)) {
+                    entity.remove();
+                }
             }
         }
     }
@@ -191,7 +307,8 @@ public final class DemoPlugin extends JavaPlugin implements Listener {
         if (!player.isOp()) {
             player.setGameMode(GameMode.ADVENTURE);
         }
-        if (!player.hasPlayedBefore()) {
+        // Newcomers, and anyone last seen in a world the journey no longer uses, start at the pier.
+        if (!player.hasPlayedBefore() || !List.of(worlds.village, worlds.neon, worlds.orbit).contains(player.getWorld())) {
             player.teleport(route.spawn());
         }
         player.setFoodLevel(20);
@@ -202,14 +319,14 @@ public final class DemoPlugin extends JavaPlugin implements Listener {
     private JsonObject join(Player player) {
         JsonObject join = message("join", player);
         join.addProperty("name", player.getName());
-        join.addProperty("locale", player.locale().toString().toLowerCase(java.util.Locale.ROOT));
+        join.addProperty("locale", player.locale().toString().toLowerCase(Locale.ROOT));
         return join;
     }
 
     @EventHandler
     public void onLocale(PlayerLocaleChangeEvent event) {
         JsonObject locale = message("locale", event.getPlayer());
-        locale.addProperty("locale", event.locale().toString().toLowerCase(java.util.Locale.ROOT));
+        locale.addProperty("locale", event.locale().toString().toLowerCase(Locale.ROOT));
         bridge.send(locale);
     }
 
@@ -217,8 +334,9 @@ public final class DemoPlugin extends JavaPlugin implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         inStation.remove(id);
-        lastStation.remove(id);
-        lastStationAt.remove(id);
+        steps.remove(id);
+        turnedAway.remove(id);
+        transitions.forget(event.getPlayer());
         bridge.send(message("quit", event.getPlayer()));
     }
 
@@ -233,33 +351,62 @@ public final class DemoPlugin extends JavaPlugin implements Listener {
         }
     }
 
+    /** The world a step happens in. */
+    private World worldOf(String step) {
+        if (NEON_STEPS.contains(step)) {
+            return worlds.neon;
+        }
+        if (ORBIT_STEPS.contains(step)) {
+            return worlds.orbit;
+        }
+        return worlds.village;
+    }
+
+    /**
+     * Where a player on a step starts out in its world, after a death or coming back later. In the
+     * village that is the last stop they reached, so a fall off the island costs them little.
+     */
+    private Location checkpoint(String step) {
+        World world = worldOf(step);
+        if (world == worlds.neon) {
+            return route.point("neon-arrival");
+        }
+        if (world == worlds.orbit) {
+            return route.point("orbit-arrival");
+        }
+        if (step.equals("finale")) {
+            return route.point("home");
+        }
+        int at = VILLAGE_STEPS.indexOf(step);
+        Route.Station last = at > 0 ? route.station(VILLAGE_STEPS.get(at - 1)) : null;
+        return last != null ? last.at().clone() : route.spawn();
+    }
+
     private int ticks;
 
     private void tick() {
         ticks++;
         JsonArray positions = new JsonArray();
-        long now = System.currentTimeMillis();
         for (Player player : getServer().getOnlinePlayers()) {
             Location at = player.getLocation();
             UUID id = player.getUniqueId();
             // Stations can overlap (the square is where the journey ends, too): each one counts.
-            java.util.Set<String> here = new java.util.HashSet<>();
+            Set<String> here = new HashSet<>();
             for (Route.Station station : route.stations()) {
                 if (station.contains(at)) {
                     here.add(station.id());
                 }
             }
-            java.util.Set<String> before = inStation.getOrDefault(id, java.util.Set.of());
+            Set<String> before = inStation.getOrDefault(id, Set.of());
             for (String station : here) {
                 if (!before.contains(station)) {
                     JsonObject reach = message("reach", player);
                     reach.addProperty("station", station);
                     bridge.send(reach);
                 }
-                lastStation.put(id, station);
-                lastStationAt.put(id, now);
             }
             inStation.put(id, here);
+            transitions.gravity(player, at.getWorld() == worlds.orbit);
             if (ticks % 2 == 0) {
                 JsonObject p = new JsonObject();
                 p.addProperty("uuid", id.toString());
@@ -279,27 +426,81 @@ public final class DemoPlugin extends JavaPlugin implements Listener {
         }
     }
 
+    /** The boxes that start a crossing, checked often: a falling player goes through one quickly. */
+    private void zones() {
+        for (Player player : getServer().getOnlinePlayers()) {
+            if (transitions.busy(player)) {
+                continue;
+            }
+            Location at = player.getLocation();
+            String step = steps.getOrDefault(player.getUniqueId(), "");
+            // Off the island's edge and under it: the fall ends here, on the death screen.
+            if (at.getWorld() == worlds.village && at.getY() < VOID && !player.isDead()) {
+                player.damage(1000, DamageSource.builder(DamageType.OUT_OF_WORLD).build());
+                continue;
+            }
+            // Once the journey is done every crossing stays open, so a player can go back to any
+            // world, to its game or just to look round.
+            boolean free = step.equals("done");
+            if (inZone("rift", at) && (free || step.equals("rift"))) {
+                transitions.rift(player);
+            } else if (inZone("cryo", at) && (free || step.equals("cryo"))) {
+                transitions.cryo(player);
+            } else if (inZone("lift", at) || inZone("gate", at)) {
+                if (free || step.equals("elevator")) {
+                    if (inZone("lift", at)) {
+                        transitions.lift(player);
+                    }
+                } else {
+                    turnAway(player, step);
+                }
+            }
+        }
+    }
+
+    private boolean inZone(String id, Location at) {
+        Route.Zone zone = route.zone(id);
+        return zone != null && zone.contains(at);
+    }
+
+    /** The lift's gate keeps out whoever has not got through its lock. */
+    private void turnAway(Player player, String step) {
+        player.setVelocity(new Vector(0, 0.25, 0.9));
+        long now = System.currentTimeMillis();
+        Long last = turnedAway.get(player.getUniqueId());
+        if (last == null || now - last > 2000) {
+            turnedAway.put(player.getUniqueId(), now);
+            player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.5f);
+            player.playSound(player.getLocation(), Sound.ENTITY_SHULKER_BULLET_HIT, 0.6f, 0.6f);
+            player.sendActionBar(Component.text(Messages.get(player, step.equals("hack") ? "gate.locked" : "gate.denied"),
+                    TextColor.color(0xff3366), TextDecoration.BOLD));
+            JsonObject denied = new JsonObject();
+            denied.addProperty("name", player.getName());
+            WebGUI.emitToScreen("gate-panel", "denied", denied.toString());
+        }
+    }
+
     private static double round(double value) {
         return Math.round(value * 10) / 10.0;
     }
 
     @EventHandler
     public void onDeath(PlayerDeathEvent event) {
-        Player player = event.getPlayer();
-        UUID id = player.getUniqueId();
-        JsonObject death = message("death", player);
-        Long at = lastStationAt.get(id);
-        if (at != null && System.currentTimeMillis() - at < STATION_MEMORY_MILLIS) {
-            death.addProperty("station", lastStation.get(id));
-        }
-        bridge.send(death);
+        bridge.send(message("death", event.getPlayer()));
     }
 
     @EventHandler
     public void onRespawn(PlayerRespawnEvent event) {
-        // Back at the gate: after the leap the last step is the walk down the road to the
-        // square, past the hall of fame.
-        event.setRespawnLocation(route.spawn());
+        Player player = event.getPlayer();
+        String step = steps.getOrDefault(player.getUniqueId(), "guide");
+        if (step.equals("done")) {
+            // Free to go anywhere: back to the start of whichever world they fell in.
+            World world = player.getWorld();
+            event.setRespawnLocation(world == worlds.neon ? route.point("neon-arrival")
+                    : world == worlds.orbit ? route.point("orbit-arrival") : route.station("finale").at().clone());
+            return;
+        }
+        event.setRespawnLocation(checkpoint(step));
     }
 
     /**
@@ -321,10 +522,11 @@ public final class DemoPlugin extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onDamage(EntityDamageEvent event) {
-        // Only the fall off the cliff (and the void) may hurt: the journey needs one death, not more.
-        if (event.getEntity() instanceof Player) {
+        // A fall can hurt, and the void, but nothing during a crossing.
+        if (event.getEntity() instanceof Player player) {
             var cause = event.getCause();
-            if (cause != EntityDamageEvent.DamageCause.FALL && cause != EntityDamageEvent.DamageCause.VOID) {
+            boolean allowed = cause == EntityDamageEvent.DamageCause.FALL || cause == EntityDamageEvent.DamageCause.VOID;
+            if (!allowed || transitions.busy(player)) {
                 event.setCancelled(true);
             }
         }
@@ -344,6 +546,47 @@ public final class DemoPlugin extends JavaPlugin implements Listener {
         }
     }
 
+    // --- Trying it out ----------------------------------------------------------------------------
+
+    /** {@code /demo goto <step> [player]}: moves someone to a step and its place, to try that part. */
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        Player player = args.length >= 3 ? getServer().getPlayerExact(args[2])
+                : sender instanceof Player p ? p : null;
+        if (player == null || args.length < 2 || !args[0].equals("goto")) {
+            return false;
+        }
+        String step = args[1];
+        JsonObject set = message("set-step", player);
+        set.addProperty("step", step);
+        bridge.send(set);
+        Route.Station station = route.station(step);
+        Location to = station != null ? station.at().clone() : checkpoint(step);
+        if (step.equals("fixer")) {
+            to = route.point("neon-arrival");
+        } else if (step.equals("iris")) {
+            to = route.point("orbit-arrival");
+        } else if (step.equals("elevator")) {
+            to = route.station("hack").at().clone();
+        }
+        steps.put(player.getUniqueId(), step);
+        player.teleportAsync(to);
+        sender.sendMessage("Moved " + player.getName() + " to " + step);
+        return true;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length == 1) {
+            return List.of("goto");
+        }
+        if (args.length == 2) {
+            return List.of("guide", "board", "market", "workshop", "observatory", "rift", "fixer", "exchange", "hack",
+                    "elevator", "iris", "transmit", "cryo", "finale");
+        }
+        return null;
+    }
+
     // --- What the backend asks for ----------------------------------------------------------------
 
     private void onBackend(JsonObject message) {
@@ -355,12 +598,16 @@ public final class DemoPlugin extends JavaPlugin implements Listener {
             return;
         }
         switch (type) {
-            case "give" -> {
-                Material material = Material.matchMaterial(message.get("item").getAsString());
-                if (material != null) {
-                    player.getInventory().addItem(new ItemStack(material, message.get("count").getAsInt()));
+            case "player" -> {
+                // The backend's word on where in the journey this player is: if that is another
+                // world than the one they are in, they go to its start.
+                String step = message.get("step").getAsString();
+                steps.put(player.getUniqueId(), step);
+                if (!transitions.busy(player) && !step.equals("done") && player.getWorld() != worldOf(step)) {
+                    player.teleportAsync(checkpoint(step));
                 }
             }
+            case "give" -> give(player, message);
             case "gui" -> WebGUI.openGui(player, page(message.get("page").getAsString()));
             case "check-hand" -> {
                 Material wanted = Material.matchMaterial(message.get("item").getAsString());
@@ -368,14 +615,66 @@ public final class DemoPlugin extends JavaPlugin implements Listener {
                 hand.addProperty("ok", player.getInventory().getItemInMainHand().getType() == wanted);
                 bridge.send(hand);
             }
-            // The coins show on the HUD; the toast only says where to go.
-            case "step" -> WebGUI.showToast(player, Messages.get(player, "next"),
-                    Messages.get(player, "goal." + message.get("next").getAsString()), "minecraft:compass");
-            case "finish" -> finish(player, message.get("millis").getAsLong(), message.get("place").getAsInt());
-            case "restart" -> player.teleport(route.spawn());
+            case "check-item" -> {
+                String item = message.get("item").getAsString();
+                JsonObject has = message("item", player);
+                has.addProperty("item", item);
+                has.addProperty("ok", carries(player, item));
+                bridge.send(has);
+            }
+            case "step" -> {
+                String next = message.get("next").getAsString();
+                steps.put(player.getUniqueId(), next);
+                // The coins show on the HUD; the toast only says where to go.
+                WebGUI.showToast(player, Messages.get(player, "next"), Messages.get(player, "goal." + next),
+                        "minecraft:compass");
+            }
+            case "finish" -> {
+                steps.put(player.getUniqueId(), "done");
+                finish(player, message.get("millis").getAsLong(), message.get("place").getAsInt());
+            }
+            case "restart" -> {
+                // As if they had just arrived: whatever crossing they were in ends here, and what
+                // the journey gave them goes, so the second time round they buy it again.
+                steps.put(player.getUniqueId(), "guide");
+                transitions.forget(player);
+                player.getInventory().clear();
+                player.setFallDistance(0);
+                player.teleport(route.spawn());
+            }
             default -> {
             }
         }
+    }
+
+    /** Gives an item, named in the player's language if the backend names it, and marked as the journey's. */
+    private void give(Player player, JsonObject message) {
+        Material material = Material.matchMaterial(message.get("item").getAsString());
+        if (material == null) {
+            return;
+        }
+        ItemStack item = new ItemStack(material, message.get("count").getAsInt());
+        if (message.has("name") && !message.get("name").isJsonNull()) {
+            String name = message.get("name").getAsString();
+            item.editMeta(meta -> {
+                meta.displayName(Component.text(Messages.get(player, "item." + name), TextColor.color(0x55ffff))
+                        .decoration(TextDecoration.ITALIC, false));
+                meta.lore(List.of(Component.text(Messages.get(player, "item." + name + ".lore"), NamedTextColor.GRAY)
+                        .decoration(TextDecoration.ITALIC, false)));
+                meta.getPersistentDataContainer().set(itemKey, PersistentDataType.STRING, name);
+            });
+        }
+        player.getInventory().addItem(item);
+    }
+
+    private boolean carries(Player player, String name) {
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (item != null && item.hasItemMeta()
+                    && name.equals(item.getItemMeta().getPersistentDataContainer().get(itemKey, PersistentDataType.STRING))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void finish(Player player, long millis, int place) {

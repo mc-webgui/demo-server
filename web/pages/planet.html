@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The planet</title>
+  <link rel="stylesheet" href="./src/orbit.css">
+  <style>
+    /* A transparent screen below the observation deck: the planet hangs in the station's own sky.
+       The whole globe and its glow sit inside it, so its edge never shows from any angle. */
+    .sky { width: 1024px; height: 1024px; }
+    canvas { position: absolute; left: 0; top: 0; width: 1024px; height: 1024px; opacity: 0; transition: opacity 2.5s; }
+    .ready canvas { opacity: 1; }
+    .marker { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; pointer-events: none; transition: opacity .8s; white-space: nowrap; }
+    .marker i { width: 12px; height: 12px; transform: rotate(45deg); border: 2px solid var(--amber); box-shadow: 0 0 10px var(--amber); }
+    .marker span { font-family: 'JetBrains Mono', monospace; font-size: 20px; letter-spacing: .08em; color: #ffe1b0; text-shadow: 0 0 8px rgba(0, 0, 0, .9), 0 0 14px rgba(255, 196, 107, .6); }
+    .marker.hidden { opacity: 0; }
+  </style>
+</head>
+<body class="orbit">
+  <main class="stage sky" id="sky">
+    <canvas id="glow" width="1024" height="1024"></canvas>
+    <canvas id="planet" width="512" height="512"></canvas>
+    <div class="marker hidden" id="marker"><i></i><span id="home"></span></div>
+  </main>
+  <script type="module" src="./src/planet.ts"></script>
+</body>
+</html>

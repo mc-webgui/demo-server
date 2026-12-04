@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Valley map</title>
+  <title>Island map</title>
   <style>
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
     body { background: #10202a; font-family: Minecraft, 'Segoe UI', sans-serif; color: #e8f4ff; }
@@ -11,7 +11,7 @@
       background:
         linear-gradient(rgba(255, 255, 255, .04) 1px, transparent 1px) 0 0 / 40px 40px,
         linear-gradient(90deg, rgba(255, 255, 255, .04) 1px, transparent 1px) 0 0 / 40px 40px,
-        radial-gradient(ellipse at 30% 60%, #2f5a3a, #1a3326 55%, #10202a);
+        radial-gradient(ellipse at 50% 55%, #2d5878, #1a3550 60%, #10202a);
       box-shadow: inset 0 0 0 6px #0b151c, inset 0 0 0 8px #5aa0c9;
     }
     header { position: absolute; left: 22px; top: 16px; }
@@ -31,6 +31,7 @@
 </head>
 <body>
   <main class="map" id="map">
+    <svg id="land" width="800" height="450"></svg>
     <svg id="route" width="800" height="450"></svg>
     <header><div class="title" id="title"></div><div class="sub"><i></i><span id="sub"></span></div></header>
   </main>

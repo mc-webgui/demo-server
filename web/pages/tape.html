@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Road closed</title>
+  <style>
+    /* Hung across a street the district keeps shut, a block in front of the barricade: 14 blocks
+       wide and 4.5 high, 64 pixels to the block, with no background. The street's surface is the
+       bottom edge, and the barricade's striped beam is behind y 160 to 224. */
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+    .tape { position: absolute; left: 0; top: 0; width: 896px; height: 288px; transform-origin: 0 0; font-family: var(--n-sans); }
+    #tapes { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .band-edge { fill: none; stroke: #1a0f08; stroke-width: 27; }
+    .band { fill: none; stroke: #ff8a1a; stroke-width: 23; filter: drop-shadow(0 0 5px rgba(255, 120, 0, .55)); }
+    .band-text { font-family: var(--n-sans); font-weight: 800; font-size: 14px; letter-spacing: 1.5px; fill: #1a0f08; }
+    .knot { fill: #ff8a1a; stroke: #1a0f08; stroke-width: 2; }
+
+    /* The sign, standing on the barricade's beam on two legs. */
+    .sign { position: absolute; left: 273px; top: 16px; width: 350px; }
+    .board { position: relative; box-sizing: border-box; height: 92px; padding: 7px; border-radius: 6px;
+      background: repeating-linear-gradient(-45deg, #ff8a1a 0 12px, #1a0f08 12px 24px);
+      box-shadow: 0 0 6px rgba(255, 130, 0, .8), 0 0 18px rgba(255, 110, 0, .45); }
+    .face { height: 100%; box-sizing: border-box; border-radius: 3px; background: #1d1028; box-shadow: inset 0 0 0 2px #ffb35c, inset 0 0 14px rgba(255, 140, 0, .45); display: flex; align-items: center; gap: 10px; padding: 0 12px; }
+    .warn { flex: none; width: 50px; height: 44px; overflow: visible; filter: drop-shadow(0 0 4px #ff8a00); }
+    .words { display: flex; flex-direction: column; min-width: 0; }
+    .title { font-size: 23px; font-weight: 800; letter-spacing: 1px; line-height: 1.05; white-space: nowrap; text-transform: uppercase; }
+    .sub { margin-top: 4px; font-family: var(--n-mono); font-size: 11px; font-weight: 700; letter-spacing: .5px; color: #ffc27a; white-space: nowrap; }
+    .glow-orange { color: #fff3e0; text-shadow: 0 0 2px #fff, 0 0 6px #ff9a1f, 0 0 14px #ff8a00; }
+    .legs { position: relative; height: 52px; }
+    .leg { position: absolute; top: 0; width: 6px; height: 100%; background: #2b2233; border-left: 2px solid #4a3d55; }
+    .leg.l { left: 60px; }
+    .leg.r { right: 60px; }
+
+    /* Amber beacons on the sign's top corners, taking turns. */
+    .beacon { position: absolute; top: -13px; width: 20px; height: 15px; border-radius: 8px 8px 2px 2px; background: #5a2a00; }
+    .beacon.l { left: 14px; }
+    .beacon.r { right: 14px; }
+    .beacon::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #ffb340;
+      box-shadow: 0 0 6px #ffae00, 0 0 16px #ff8a00, 0 0 30px rgba(255, 120, 0, .7); animation: blink 1.2s steps(1) infinite; }
+    .beacon.r::after { animation-delay: .6s; }
+    @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0; } }
+  </style>
+</head>
+<body>
+  <main class="tape">
+    <svg viewBox="0 0 896 288" id="tapes">
+      <defs>
+        <path id="t1" />
+        <path id="t2" />
+      </defs>
+      <use href="#t2" class="band-edge" />
+      <use href="#t2" class="band" />
+      <text class="band-text" dy="5"><textPath href="#t2" id="w2" startOffset="18"></textPath></text>
+      <use href="#t1" class="band-edge" />
+      <use href="#t1" class="band" />
+      <text class="band-text" dy="5"><textPath href="#t1" id="w1" startOffset="18"></textPath></text>
+      <!-- Where the tapes are tied off on the buildings either side. -->
+      <rect class="knot" x="-4" y="112" width="12" height="22" rx="3" />
+      <rect class="knot" x="888" y="112" width="12" height="22" rx="3" />
+      <rect class="knot" x="-4" y="236" width="12" height="22" rx="3" />
+      <rect class="knot" x="888" y="236" width="12" height="22" rx="3" />
+    </svg>
+    <div class="sign">
+      <div class="board">
+        <div class="beacon l"></div>
+        <div class="beacon r"></div>
+        <div class="face">
+          <svg class="warn" viewBox="0 0 50 44">
+            <path d="M25 3 L47 41 H3 Z" fill="#ff8a1a" stroke="#fff3e0" stroke-width="2.5" stroke-linejoin="round" />
+            <rect x="22.5" y="14" width="5" height="15" rx="1.5" fill="#1a0f08" />
+            <circle cx="25" cy="34.5" r="2.8" fill="#1a0f08" />
+          </svg>
+          <div class="words">
+            <div class="title glow-orange" id="title"></div>
+            <div class="sub" id="sub"></div>
+          </div>
+        </div>
+      </div>
+      <div class="legs"><div class="leg l"></div><div class="leg r"></div></div>
+    </div>
+  </main>
+  <script type="module" src="./src/tape.ts"></script>
+</body>
+</html>

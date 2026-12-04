@@ -44,10 +44,18 @@ function start(): void {
   let world: World | null = null;
   const lastPrice = new Map<string, number>();
 
+  // World news comes all the time, mostly players moving: the stall and its answers are made
+  // again only when a price or the purse has changed, so a button is never swapped under a click.
+  let shown = '';
+
   function render(): void {
     if (!world || !me) return;
+    const village = world.market.filter((w) => w.act === 'village');
+    const key = `${lang()}|${me.coins}|` + village.map((w) => `${w.id}:${w.price}`).join();
+    if (key === shown) return;
+    shown = key;
     coins.textContent = String(me.coins);
-    prices.replaceChildren(...world.market.map((w) => {
+    prices.replaceChildren(...world.market.filter((w) => w.act === 'village').map((w) => {
       const before = lastPrice.get(w.id);
       const trend = w.price > w.base ? 'up' : 'down';
       const row = h('div', { class: 'ware' + (before !== undefined && before !== w.price ? ' flash' : '') },
@@ -58,7 +66,7 @@ function start(): void {
       return row;
     }));
     shop.length = 0;
-    for (const w of world.market) {
+    for (const w of world.market.filter((x) => x.act === 'village')) {
       const name = t('ware.' + w.id);
       const what = (w.count > 1 ? w.count + ' × ' : '') + (lang() === 'en' ? name.toLowerCase() : name);
       shop.push({

@@ -1,0 +1,259 @@
+/* The arcade's overlay over every game: lobby, countdown, result. Each world dresses it in its
+ * own look through body[data-theme]; sizes follow the page, so a window and a big screen at any
+ * resolution read the same. */
+
+.arcade-overlay {
+  --a-font: system-ui, sans-serif;
+  --a-ink: #fff;
+  --a-dim: rgba(255, 255, 255, .65);
+  --a-panel: rgba(0, 0, 0, .72);
+  --a-line: rgba(255, 255, 255, .25);
+  --a-accent: #fff;
+  --a-radius: 1.2vmin;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-family: var(--a-font);
+  color: var(--a-ink);
+  z-index: 10;
+}
+
+body[data-theme='village'] .arcade-overlay {
+  --a-font: Minecraft, monospace;
+  --a-panel: rgba(32, 22, 12, .86);
+  --a-line: #8b6a3e;
+  --a-accent: #ffe08a;
+  --a-dim: #d8c7a3;
+  --a-radius: 0;
+}
+
+body[data-theme='neon'] .arcade-overlay {
+  --a-font: 'Exo 2', sans-serif;
+  --a-panel: rgba(16, 8, 28, .9);
+  --a-line: rgba(255, 64, 200, .55);
+  --a-accent: #ff3fc8;
+  --a-dim: #c9b5e8;
+}
+
+body[data-theme='orbit'] .arcade-overlay {
+  --a-font: Manrope, sans-serif;
+  --a-panel: rgba(6, 14, 24, .86);
+  --a-line: rgba(98, 230, 255, .4);
+  --a-accent: #62e6ff;
+  --a-dim: rgba(234, 247, 255, .62);
+}
+
+.arcade-card {
+  min-width: 46vmin;
+  max-width: 84vw;
+  padding: 3.2vmin 4.2vmin;
+  background: var(--a-panel);
+  border: .35vmin solid var(--a-line);
+  border-radius: var(--a-radius);
+  text-align: center;
+}
+
+body[data-theme='village'] .arcade-card {
+  /* The game's own panels: a dark wooden box with a lighter rim. */
+  box-shadow: inset 0 0 0 .5vmin rgba(0, 0, 0, .35);
+  image-rendering: pixelated;
+}
+
+body[data-theme='neon'] .arcade-card {
+  box-shadow: 0 0 0 .2vmin rgba(0, 240, 255, .25) inset;
+}
+
+.arcade-title {
+  font-size: 6.4vmin;
+  font-weight: 800;
+  letter-spacing: .04em;
+  color: var(--a-accent);
+  line-height: 1.05;
+}
+
+body[data-theme='village'] .arcade-title { text-shadow: .5vmin .5vmin 0 #3f2a10; font-weight: 400; }
+body[data-theme='neon'] .arcade-title { text-shadow: 0 0 2vmin rgba(255, 63, 200, .6); text-transform: uppercase; }
+body[data-theme='orbit'] .arcade-title { font-weight: 300; letter-spacing: .12em; text-transform: uppercase; }
+
+.arcade-sub,
+.arcade-hint {
+  margin-top: 1.6vmin;
+  font-size: 3vmin;
+  color: var(--a-dim);
+}
+
+.arcade-status {
+  margin-top: 2.2vmin;
+  font-size: 3.8vmin;
+  font-weight: 600;
+}
+
+.arcade-seats,
+.arcade-scores,
+.arcade-top ol {
+  list-style: none;
+  margin: 2.6vmin auto 0;
+  padding: 0;
+  display: grid;
+  gap: 1vmin;
+  max-width: 60vmin;
+}
+
+.arcade-seats li,
+.arcade-scores li,
+.arcade-top li {
+  display: flex;
+  align-items: center;
+  gap: 1.6vmin;
+  padding: 1vmin 1.6vmin;
+  font-size: 3.4vmin;
+  border: .25vmin solid var(--a-line);
+  border-radius: var(--a-radius);
+  text-align: left;
+}
+
+.arcade-seats li i,
+.arcade-scores li i {
+  flex: none;
+  width: 2.4vmin;
+  height: 2.4vmin;
+  background: var(--seat);
+  border-radius: 50%;
+}
+
+body[data-theme='village'] .arcade-seats li i,
+body[data-theme='village'] .arcade-scores li i { border-radius: 0; }
+
+.arcade-seats li span,
+.arcade-scores li span,
+.arcade-top li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.arcade-seats li.free { color: var(--a-dim); border-style: dashed; }
+.arcade-seats li.free i { background: transparent; border: .3vmin solid var(--a-dim); }
+.arcade-seats li.you,
+.arcade-scores li.you { border-color: var(--seat); }
+
+.arcade-scores li b { font-size: 3.8vmin; }
+.arcade-scores li.winner { background: color-mix(in srgb, var(--seat) 22%, transparent); border-color: var(--seat); }
+
+.arcade-headline {
+  font-size: 7vmin;
+  font-weight: 800;
+  color: var(--seat);
+}
+
+body[data-theme='village'] .arcade-headline { font-weight: 400; text-shadow: .5vmin .5vmin 0 rgba(0, 0, 0, .6); }
+body[data-theme='neon'] .arcade-headline { text-shadow: 0 0 2.4vmin var(--seat); }
+
+.arcade-count {
+  font-size: 30vmin;
+  font-weight: 800;
+  color: var(--a-accent);
+  animation: arcade-pop 1s ease-out infinite;
+}
+
+body[data-theme='village'] .arcade-count { font-weight: 400; text-shadow: 1.2vmin 1.2vmin 0 rgba(0, 0, 0, .6); }
+body[data-theme='neon'] .arcade-count { text-shadow: 0 0 6vmin var(--a-accent); }
+body[data-theme='orbit'] .arcade-count { font-weight: 300; }
+
+@keyframes arcade-pop {
+  0% { transform: scale(1.35); opacity: 0; }
+  20% { transform: scale(1); opacity: 1; }
+  85% { opacity: 1; }
+  100% { opacity: .2; }
+}
+
+.arcade-top { margin-top: 3vmin; }
+.arcade-top-title { font-size: 3vmin; color: var(--a-dim); text-transform: uppercase; letter-spacing: .12em; }
+.arcade-top li em { font-style: normal; color: var(--a-accent); width: 3vmin; }
+.arcade-top li b { font-weight: 600; color: var(--a-dim); }
+
+/* A big screen is short and wide: with the best players to show, the lobby card puts them
+ * beside the seats instead of under them. */
+.arcade-overlay.screen .arcade-card { min-width: 52vmin; }
+.arcade-overlay.screen .arcade-card.has-top {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 4vmin;
+  align-items: start;
+  min-width: 0;
+  width: 80vw;
+  padding: 2.6vmin 3.4vmin;
+}
+.arcade-overlay.screen .arcade-card.has-top > * { grid-column: 1; }
+.arcade-overlay.screen .arcade-card.has-top > .arcade-title { grid-column: 1 / -1; }
+.arcade-overlay.screen .arcade-card.has-top > .arcade-top { grid-column: 2; grid-row: 2 / span 3; margin-top: 2.6vmin; }
+.arcade-overlay.screen .arcade-seats li,
+.arcade-overlay.screen .arcade-top li { padding: .7vmin 1.4vmin; font-size: 3.2vmin; }
+.arcade-overlay.screen .arcade-top ol { margin-top: 1.2vmin; }
+
+/* The centre of the overlay holds one thing at a time: a card, a count, a banner, a toast. */
+.arcade-centre { display: contents; }
+
+/* A line down mid-match: the player's own, or someone the match waits for. */
+.arcade-card.arcade-banner { min-width: 40vmin; padding: 2.6vmin 3.6vmin; }
+.arcade-card.arcade-banner .arcade-status { margin-top: 1.4vmin; }
+.arcade-card.arcade-banner .arcade-hint { max-width: 56vmin; margin-left: auto; margin-right: auto; }
+.arcade-spinner {
+  width: 5vmin;
+  height: 5vmin;
+  margin: 0 auto;
+  border: .6vmin solid var(--a-line);
+  border-top-color: var(--a-accent);
+  border-radius: 50%;
+  animation: arcade-spin 1s linear infinite;
+}
+body[data-theme='village'] .arcade-spinner { border-radius: 0; animation-timing-function: steps(8); }
+@keyframes arcade-spin { to { transform: rotate(360deg); } }
+
+.arcade-count.resume { font-size: 18vmin; animation: none; opacity: .9; }
+
+.arcade-toast {
+  position: absolute;
+  top: 12vmin;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: .8vmin 2vmin;
+  font-size: 2.6vmin;
+  white-space: nowrap;
+  background: var(--a-panel);
+  border: .25vmin solid var(--a-line);
+  border-radius: var(--a-radius);
+  color: var(--a-dim);
+}
+
+/* Each seat's ping in the lobby. */
+.arcade-seats li .ping { flex: none; font-size: 2.4vmin; font-weight: 600; }
+.ping.good { color: #5be37d; }
+.ping.fair { color: #f2c94c; }
+.ping.poor { color: #ff5d6c; }
+.ping.away { color: var(--a-dim); font-weight: 400; font-style: italic; }
+
+/* The player's own ping, in a window. A game can move it to fit its layout, even out of the
+ * overlay: hence the fallbacks for the theme's colours. */
+.arcade-net {
+  position: absolute;
+  right: 1.4vmin;
+  bottom: 1.4vmin;
+  display: flex;
+  align-items: center;
+  gap: .8vmin;
+  padding: .4vmin 1.1vmin;
+  font-size: 1.9vmin;
+  font-variant-numeric: tabular-nums;
+  color: var(--a-dim, rgba(255, 255, 255, .65));
+  background: var(--a-panel, rgba(0, 0, 0, .72));
+  border-radius: var(--a-radius, 1.2vmin);
+  opacity: .85;
+}
+.arcade-net i { width: 1.2vmin; height: 1.2vmin; border-radius: 50%; background: var(--a-dim, rgba(255, 255, 255, .65)); }
+body[data-theme='village'] .arcade-net i { border-radius: 0; }
+.arcade-net[data-level='good'] i { background: #5be37d; }
+.arcade-net[data-level='fair'] i { background: #f2c94c; }
+.arcade-net[data-level='poor'] i { background: #ff5d6c; }
+.arcade-net[data-level='down'] i { background: #ff5d6c; animation: arcade-blink 1s steps(2) infinite; }
+.arcade-net[data-level='down'] { color: #ff8d98; opacity: 1; }
+@keyframes arcade-blink { 50% { opacity: .2; } }

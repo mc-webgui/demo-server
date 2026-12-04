@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Gate lock</title>
+</head>
+<body class="neon">
+  <main class="deck scan" id="deck">
+    <header>
+      <span class="title glow-cyan" id="title"></span>
+      <span class="ice" id="ice"></span>
+      <button class="close" id="close" aria-label="Close">✕</button>
+    </header>
+    <section class="body">
+      <div class="board-wrap">
+        <div class="board" id="board"></div>
+        <div class="wait" id="wait"><span class="spinner"></span><span id="wait-text"></span></div>
+      </div>
+      <aside>
+        <div class="log" id="log"></div>
+        <div class="task" id="task"></div>
+        <div class="meta"><span id="turns"></span><span id="clock">00:00</span></div>
+      </aside>
+    </section>
+    <div class="result" id="result" hidden>
+      <div class="r-title" id="r-title"></div>
+      <div class="r-sub" id="r-sub"></div>
+    </div>
+  </main>
+  <script type="module" src="./src/hack.ts"></script>
+</body>
+</html>

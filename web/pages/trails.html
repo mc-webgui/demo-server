@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Orbit Trails</title>
+  <link rel="stylesheet" href="./src/orbit.css">
+  <link rel="stylesheet" href="./src/trails.css">
+</head>
+<body class="orbit">
+  <header class="bar">
+    <span class="title" id="title"></span>
+    <div class="strip" id="strip"></div>
+    <span class="label" id="deck"></span>
+  </header>
+  <div class="arena" id="arena"><canvas id="field"></canvas></div>
+  <footer class="foot"><span><kbd id="keys"></kbd></span><span class="net" id="net"></span><span id="leave"></span></footer>
+  <script type="module" src="./src/trails.ts"></script>
+</body>
+</html>
