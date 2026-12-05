@@ -114,7 +114,10 @@ export class ArcadeLink<V = unknown> {
   constructor(game: string, mode: 'window' | 'screen') {
     this.game = game;
     this.mode = mode;
-    this.live = new Live(mode === 'window' ? game : `${game}-screen`, { maxRetry: 2000 });
+    this.live = new Live(mode === 'window' ? game : `${game}-screen`, {
+      maxRetry: 2000,
+      watch: mode === 'screen' ? game : undefined,
+    });
     this.live.on('arcade', (room: Room<V>) => {
       if (room.game !== game) return;
       this.hear();
@@ -487,7 +490,8 @@ export class ArcadeOverlay {
       status = t('arcade.starts', { s: left });
     }
     let hint = '';
-    if (this.link.mode === 'screen') hint = t('arcade.click');
+    if (this.link.live.watching) hint = t('arcade.join', { address: location.hostname });
+    else if (this.link.mode === 'screen') hint = t('arcade.click');
     else if (queued >= 0) hint = t('arcade.queued', { n: queued + 1 });
     else if (seated >= 0) hint = t(o.howTo);
     const top = this.link.mode === 'screen' ? this.topList(room) : '';
@@ -558,6 +562,7 @@ addStrings({
     'arcade.starts': 'Starting in {s}',
     'arcade.go': 'Go!',
     'arcade.click': 'Click the screen to play',
+    'arcade.join': 'Join {address} to play',
     'arcade.queued': 'A match is on. You are next in line: {n}',
     'arcade.won': '{name} wins!',
     'arcade.you-won': 'You win!',
@@ -583,6 +588,7 @@ addStrings({
     'arcade.starts': 'Старт через {s}',
     'arcade.go': 'Старт!',
     'arcade.click': 'Кликните по экрану, чтобы сыграть',
+    'arcade.join': 'Заходите на {address}, чтобы сыграть',
     'arcade.queued': 'Идёт матч. Вы в очереди: {n}',
     'arcade.won': 'Победа: {name}!',
     'arcade.you-won': 'Вы победили!',

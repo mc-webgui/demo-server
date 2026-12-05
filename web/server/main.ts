@@ -46,6 +46,12 @@ function servePage(req: IncomingMessage, res: ServerResponse): void {
     res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok');
     return;
   }
+  if (url.pathname === '/status') {
+    // For the arcade's page on the docs: how many are on the server and what the games are doing.
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    res.end(JSON.stringify({ online: state.online.size, games: arcade.status() }));
+    return;
+  }
   let path = normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, '');
   if (path === '' || path === '.') path = 'index.html';
   const file = join(PAGES_DIR, path);
@@ -71,6 +77,23 @@ interface PageSocket extends WebSocket {
 
 const pages = new Set<PageSocket>();
 const live = new WebSocketServer({ noServer: true });
+
+// --- Watching: /watch?game=... -----------------------------------------------------------------
+
+// Anyone may watch a game's big screen from outside the game, as the docs do: no token, nothing
+// to send but the clock pings, and only so many at once, in all and from one address. The page
+// on the docs watches all four games, so each visitor there takes four.
+const WATCHERS_MAX = 400;
+const WATCHERS_PER_ADDRESS = 12;
+const watchers = new Set<PageSocket>();
+const watcherAddresses = new Map<string, number>();
+const watch = new WebSocketServer({ noServer: true, maxPayload: 1024 });
+
+/** Where a watcher connects from: the first address the proxy in front gives, or the socket's own. */
+function addressOf(req: IncomingMessage): string {
+  const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim();
+  return forwarded || req.socket.remoteAddress || '?';
+}
 
 function send(socket: WebSocket, message: unknown): void {
   if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
@@ -172,7 +195,10 @@ const SCREEN_GUIS: Record<string, string> = {
 };
 
 /** The games in each world, for whoever wants to play once they know their way about. */
-const arcade = new Arcade(GAMES, state, () => pages, (game, players, result) => {
+const arcade = new Arcade(GAMES, state, function* () {
+  yield* pages;
+  yield* watchers;
+}, (game, players, result) => {
   const winner = result.winner === null ? null : players[result.winner];
   state.arcadeResult(game.id, players, winner?.uuid ?? null);
   if (winner && players.length > 1) {
@@ -540,6 +566,39 @@ http.on('upgrade', (req, socket, head) => {
         }
       });
     });
+  } else if (url.pathname === '/watch') {
+    const game = url.searchParams.get('game');
+    if (!arcade.has(game)) {
+      socket.end('HTTP/1.1 404 Not Found\r\n\r\n');
+      return;
+    }
+    const address = addressOf(req);
+    if (watchers.size >= WATCHERS_MAX || (watcherAddresses.get(address) ?? 0) >= WATCHERS_PER_ADDRESS) {
+      socket.end('HTTP/1.1 503 Service Unavailable\r\n\r\n');
+      return;
+    }
+    watch.handleUpgrade(req, socket, head, (ws) => {
+      const watcher = ws as PageSocket;
+      watcher.uuid = '';
+      watcher.page = `${game}-screen`;
+      watchers.add(watcher);
+      watcherAddresses.set(address, (watcherAddresses.get(address) ?? 0) + 1);
+      arcade.opened(watcher);
+      watcher.on('message', (raw) => {
+        try {
+          const data = JSON.parse(String(raw));
+          if (data?.type === 'arcade-ping') arcade.message(watcher, '', data);
+        } catch {
+          // Anything else from a watcher is dropped.
+        }
+      });
+      watcher.on('close', () => {
+        watchers.delete(watcher);
+        const left = (watcherAddresses.get(address) ?? 1) - 1;
+        if (left > 0) watcherAddresses.set(address, left);
+        else watcherAddresses.delete(address);
+      });
+    });
   } else {
     socket.end('HTTP/1.1 404 Not Found\r\n\r\n');
   }
@@ -547,7 +606,7 @@ http.on('upgrade', (req, socket, head) => {
 
 // Keeps idle sockets from being cut by proxies, and drops the dead ones.
 setInterval(() => {
-  for (const socket of [...pages, ...(plugin ? [plugin] : [])]) socket.ping();
+  for (const socket of [...pages, ...watchers, ...(plugin ? [plugin] : [])]) socket.ping();
 }, 25_000);
 
 http.listen(PORT, () => console.log(`Listening on ${PORT}, pages from ${PAGES_DIR}`));
