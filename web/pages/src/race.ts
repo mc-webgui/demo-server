@@ -1,25 +1,21 @@
 import './i18n-race';
+import { control, type Control } from './keys';
 import { mountRace } from './race-page';
 
 // Neon Drift's window: the race close behind the player's car, steered from the keyboard.
 const { link, own } = mountRace('window');
 
-// Keys by where they sit, not what they print, so any keyboard layout drives the same.
-const pressed = new Set<string>();
-const GAS = ['KeyW', 'ArrowUp'];
-const BRAKE = ['KeyS', 'ArrowDown'];
-const LEFT = ['KeyA', 'ArrowLeft'];
-const RIGHT = ['KeyD', 'ArrowRight'];
-const BOOST = ['Space', 'ShiftLeft', 'ShiftRight'];
-const ALL = new Set([...GAS, ...BRAKE, ...LEFT, ...RIGHT, ...BOOST]);
+// WASD or the arrows, and space or shift for the boost, whatever the keyboard layout: see keys.ts.
+// What is held is kept by key code, so two keys for one control are two presses.
+const pressed = new Map<number | string, Control>();
 
-const any = (keys: string[]) => keys.some((k) => pressed.has(k));
+const any = (c: Control) => [...pressed.values()].includes(c);
 let sent = '';
 function send(force = false): void {
   const input = {
-    t: (any(GAS) ? 1 : 0) - (any(BRAKE) ? 1 : 0),
-    s: (any(RIGHT) ? 1 : 0) - (any(LEFT) ? 1 : 0),
-    b: any(BOOST) ? 1 : 0,
+    t: (any('up') ? 1 : 0) - (any('down') ? 1 : 0),
+    s: (any('right') ? 1 : 0) - (any('left') ? 1 : 0),
+    b: any('boost') ? 1 : 0,
   };
   const key = JSON.stringify(input);
   if (key === sent && !force) return;
@@ -27,16 +23,18 @@ function send(force = false): void {
   own?.pressed(link.input(input, true), input);
 }
 
+const held = (event: KeyboardEvent) => event.keyCode || event.code || event.key;
 addEventListener('keydown', (event) => {
-  if (!ALL.has(event.code)) return;
+  const c = control(event);
+  if (!c) return;
   event.preventDefault();
-  pressed.add(event.code);
+  pressed.set(held(event), c);
   send();
 });
 addEventListener('keyup', (event) => {
-  if (!ALL.has(event.code)) return;
+  if (!control(event)) return;
   event.preventDefault();
-  pressed.delete(event.code);
+  pressed.delete(held(event));
   send();
 });
 // Keys held when the window loses focus would otherwise stay down.
