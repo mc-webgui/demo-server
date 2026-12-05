@@ -3,9 +3,12 @@
 A Minecraft server that shows what [WebGUI](https://modrinth.com/mod/webgui) can do by putting it
 to real use. A visitor steps off an airship onto Brightwater, a village on an island in the sky,
 and sets off on a journey through three worlds: the village, a neon city in the rain and a station
-in orbit. Every
-window they meet on the way is a web page, and every page talks to one web backend over a
-WebSocket, so what one player does shows up for everyone at once.
+in orbit. Every window they meet on the way is a web page, and every page talks to one web
+backend over a WebSocket, so what one player does shows up for everyone at once.
+
+It runs at **`play.webgui.space`**: join with the WebGUI mod 2.8.0 or newer and a licensed Java
+Edition account. More on the [demo server](https://webgui.space/guide/demo-server.html) page of
+the WebGUI docs.
 
 The whole server is two containers: Paper with the WebGUI plugin, and a small Node backend that
 serves the pages and keeps the journey's state.
