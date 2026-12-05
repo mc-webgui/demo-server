@@ -1,0 +1,38 @@
+/* The arcade, live, as the docs show it: the four big screens on a dark card. */
+@import '@fontsource/manrope/latin-500.css';
+@import '@fontsource/manrope/cyrillic-500.css';
+@import '@fontsource/manrope/latin-700.css';
+@import '@fontsource/manrope/cyrillic-700.css';
+
+* { box-sizing: border-box; }
+/* The page showing this one sizes the frame to fit it, so it never scrolls itself. */
+html, body { margin: 0; overflow: hidden; background: #111015; color: #e8e6ef; font: 500 14px/1.4 Manrope, system-ui, sans-serif; }
+body { padding: 12px; }
+
+.bar { display: flex; align-items: center; gap: 14px; margin: 0 2px 12px; flex-wrap: wrap; }
+.live { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 12px; color: #8b879a; }
+.live i { width: 9px; height: 9px; border-radius: 50%; background: #5d5a68; }
+.live.on { color: #ff6b81; }
+.live.on i { background: #ff3d5a; animation: pulse 1.6s infinite; }
+.online { color: #b9b5c8; }
+.address { margin-left: auto; font-weight: 700; color: #a5b4fc; }
+
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+
+.cell { background: #1a1920; border: 1px solid #2a2833; border-radius: 10px; overflow: hidden; }
+.cell.playing { border-color: rgba(255, 61, 90, .55); }
+.label { padding: 7px 12px 8px; }
+.label .row { display: flex; align-items: baseline; gap: 8px; }
+.label b { min-width: 0; overflow: hidden; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.label .where { display: block; overflow: hidden; color: #8b879a; font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+.label .state { flex: none; margin-left: auto; font-size: 12px; color: #8b879a; white-space: nowrap; }
+.cell.playing .state { color: #ff6b81; font-weight: 700; }
+.screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #000; }
+.screen iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; }
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 61, 90, .6); }
+  70% { box-shadow: 0 0 0 8px rgba(255, 61, 90, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 61, 90, 0); }
+}

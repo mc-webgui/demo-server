@@ -72,7 +72,8 @@ type Handler = (message: any) => void;
 
 /**
  * The page's line to the demo backend. It proves who the player is with the token WebGUI put
- * in the page's URL, and reconnects on its own if the line drops.
+ * in the page's URL, and reconnects on its own if the line drops. A game's big screen opened
+ * outside the game, with no token, watches the game instead: it sees the match and says nothing.
  */
 export class Live {
   me: Me | null = null;
@@ -85,11 +86,19 @@ export class Live {
   online = false;
 
   private readonly page: string;
+  /** The game this page may watch without a token, if any. */
+  private readonly watch: string | null;
 
-  constructor(page: string, options: { maxRetry?: number } = {}) {
+  constructor(page: string, options: { maxRetry?: number; watch?: string } = {}) {
     this.page = page;
     this.maxRetry = options.maxRetry ?? 15000;
+    this.watch = options.watch ?? null;
     this.connect();
+  }
+
+  /** True for a page outside the game that only watches. */
+  get watching(): boolean {
+    return this.watch !== null && !getToken();
   }
 
   /** Gives up on a line that has gone quiet without closing, and dials again. */
@@ -118,14 +127,18 @@ export class Live {
 
   private connect(): void {
     const token = getToken();
-    if (!token) {
+    if (!token && !this.watch) {
       this.emit('status', 'no-token');
       return;
     }
-    const url = new URL('/live', location.href);
+    const url = new URL(token ? '/live' : '/watch', location.href);
     url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    url.searchParams.set('webgui_token', token);
-    url.searchParams.set('page', this.page);
+    if (token) {
+      url.searchParams.set('webgui_token', token);
+      url.searchParams.set('page', this.page);
+    } else {
+      url.searchParams.set('game', this.watch!);
+    }
     const socket = new WebSocket(url);
     this.socket = socket;
     socket.onopen = () => {

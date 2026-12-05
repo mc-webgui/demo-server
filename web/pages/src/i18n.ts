@@ -450,13 +450,15 @@ const ru: Record<Key, string> = {
 
 export type Lang = 'en' | 'ru';
 
+const toLang = (code: string): Lang => (code.toLowerCase().startsWith('ru') ? 'ru' : 'en');
+
 // Where the language comes from: the game itself on pages it opens (it sends the client's data
 // once the page has loaded), and the backend for every page, world screens included, as the
-// game server knows each player's language too.
-let told: Lang | null = null;
+// game server knows each player's language too. A page opened outside the game, such as a big
+// screen shown on the docs, says it in its address.
+const asked = new URLSearchParams(location.search).get('lang');
+let told: Lang | null = asked ? toLang(asked) : null;
 const listeners = new Set<() => void>();
-
-const toLang = (code: string): Lang => (code.toLowerCase().startsWith('ru') ? 'ru' : 'en');
 
 /** The game's language as the player set it; English until anyone says otherwise. */
 export function lang(): Lang {

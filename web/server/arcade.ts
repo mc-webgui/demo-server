@@ -245,6 +245,11 @@ export class Room {
     send(socket, this.summary());
   }
 
+  /** Whether a match is on, and how many are in it or waiting for one. */
+  status(): { phase: Phase; players: number } {
+    return { phase: this.phase, players: this.seats.length };
+  }
+
   private drop(uuid: string, announce: boolean): void {
     this.queue = this.queue.filter((q) => q.uuid !== uuid);
     const index = this.seats.findIndex((s) => s.uuid === uuid);
@@ -468,6 +473,11 @@ export class Arcade {
 
   closed(socket: Socket): void {
     for (const room of this.rooms.values()) room.closed(socket);
+  }
+
+  /** Every game's phase and players, for the status anyone may read. */
+  status(): Record<string, { phase: Phase; players: number }> {
+    return Object.fromEntries([...this.rooms].map(([id, room]) => [id, room.status()]));
   }
 
   /** Handles an arcade message from a page; false if it was not one. */
