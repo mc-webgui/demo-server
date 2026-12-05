@@ -1,19 +1,16 @@
+import { control, type Control } from './keys';
 import { mountTrails } from './trails-page';
 
-// Orbit Trails in a window: the player's seat at the game. Opening it takes a seat; the keys
-// steer, by where they are on the keyboard, so any layout works.
+// Orbit Trails in a window: the player's seat at the game. Opening it takes a seat; WASD or the
+// arrows steer, whatever the keyboard layout: see keys.ts.
 const { predictor } = mountTrails('window');
 
-const KEYS: Record<string, number> = {
-  KeyW: 0, ArrowUp: 0,
-  KeyD: 1, ArrowRight: 1,
-  KeyS: 2, ArrowDown: 2,
-  KeyA: 3, ArrowLeft: 3,
-};
+const TURNS: Partial<Record<Control, number>> = { up: 0, right: 1, down: 2, left: 3 };
 
 addEventListener('keydown', (event) => {
-  const d = KEYS[event.code];
-  if (d === undefined) return;
+  const c = control(event);
+  const d = c && TURNS[c];
+  if (d === undefined || d === null) return;
   event.preventDefault();
   // A turn shows at once and carries the cell it was made at: see trails-predict.ts.
   if (!event.repeat) predictor!.press(d);
